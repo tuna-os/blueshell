@@ -103,7 +103,7 @@ jobs:
             /nix
             /zig
 
-      - uses: cachix/install-nix-action@v32.0.0
+      - uses: cachix/install-nix-action@v32.1.0
         with:
           nix_path: nixpkgs=channel:nixos-unstable
 
