@@ -23,8 +23,8 @@ concurrency:
 
 env:
   # Must track build.zig.zon minimum_zig_version (upstream bumped to
-  # 0.16.0; the 0.15 toolchain fails every build with a version error).
-  ZIG_VERSION: 0.16.0
+  # 0.17.0; an older toolchain fails every build with a version error).
+  ZIG_VERSION: 0.17.0
 
 permissions:
   contents: read
@@ -79,7 +79,7 @@ jobs:
 
       - name: Install Zig
         env:
-          ZIG_SHA256: 70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00
+          ZIG_SHA256: 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
         run: |
           curl -fsSL -o /tmp/zig.tar.xz "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz"
           echo "${ZIG_SHA256}  /tmp/zig.tar.xz" | sha256sum -c -
