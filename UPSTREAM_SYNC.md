@@ -45,6 +45,11 @@ conflict, resolve using the recipe, and keep the file honest:
 `scripts/check-conflict-hotspots.sh` is the CI backstop for this: it
 diffs `HEAD` against the fork's base commit and fails if any upstream
 file modified by the fork diff is not listed in `CONFLICT_HOTSPOTS.md`.
+It also enforces a patch-size ratchet: each modified upstream file has a
+budget (added+deleted lines against the base) in
+`scripts/conflict-hotspots-budget.tsv`. Growing a patch past its budget
+fails CI until the PR raises the budget, which makes the growth a
+reviewed diff line. Lowering a budget is always fine.
 
 ### 3. Additions over modifications
 

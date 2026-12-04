@@ -1,0 +1,56 @@
+# Patch-size budgets for upstream files the fork modifies.
+# Format: <added+deleted lines>\t<path>, measured by
+#   git diff --numstat --no-renames <upstream base>..HEAD
+# scripts/check-conflict-hotspots.sh fails when a file grows past its budget
+# or has none. Lowering a budget is always allowed. Raising one, or adding a
+# file, is a reviewed diff line here; update the CONFLICT_HOTSPOTS.md entry
+# in the same PR. Prefer moving fork code into a fork-owned file instead.
+2	.github/dependabot.yml
+3	.github/pinact.yml
+8	.github/workflows/clean-artifacts.yml
+9	.github/workflows/flatpak.yml
+19	.github/workflows/milestone.yml
+20	.github/workflows/nix.yml
+17	.github/workflows/publish-tag.yml
+100	.github/workflows/release-tag.yml
+286	.github/workflows/release-tip.yml
+12	.github/workflows/snap.yml
+579	.github/workflows/test.yml
+21	.github/workflows/update-colorschemes.yml
+26	.github/workflows/vouch-check-issue.yml
+35	.github/workflows/vouch-check-pr.yml
+26	.github/workflows/vouch-manage-by-discussion.yml
+28	.github/workflows/vouch-manage-by-issue.yml
+26	.github/workflows/vouch-sync-codeowners.yml
+4	.gitignore
+8	AGENTS.md
+237	CONTRIBUTING.md
+413	HACKING.md
+480	README.md
+8	build.zig.zon
+5	flatpak/com.mitchellh.ghostty-debug.yml
+58	flatpak/com.mitchellh.ghostty.yml
+168	src/Surface.zig
+4	src/apprt/embedded.zig
+4	src/apprt/gtk/Surface.zig
+32	src/apprt/gtk/build/gresource.zig
+1	src/apprt/gtk/class.zig
+2	src/apprt/gtk/class/Overrides.zig
+484	src/apprt/gtk/class/application.zig
+1	src/apprt/gtk/class/split_tree.zig
+45	src/apprt/gtk/class/surface.zig
+105	src/apprt/gtk/class/tab.zig
+545	src/apprt/gtk/class/window.zig
+1	src/apprt/gtk/ui/1.5/tab.blp
+154	src/apprt/gtk/ui/1.5/window.blp
+18	src/build/docker/debian/Dockerfile
+7	src/build/docker/lib-c-docs/Dockerfile
+1	src/config.zig
+253	src/config/Config.zig
+11	src/config/theme.zig
+1	src/main_ghostty.zig
+231	src/termio/Exec.zig
+14	src/termio/Thread.zig
+271	src/termio/backend.zig
+8	src/termio/message.zig
+202	src/termio/shell_integration.zig

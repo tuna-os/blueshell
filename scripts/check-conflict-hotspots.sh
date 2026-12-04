@@ -11,6 +11,11 @@
 # src/apprt/gtk/class/ and src/apprt/gtk/ui/, and every .github/workflows/*.yml
 # file, must be named (by file name) in HACKING.md.
 #
+# Finally it enforces a per-file patch-size ratchet: added+deleted lines
+# against the upstream base, per modified upstream file, must not exceed the
+# budget in scripts/conflict-hotspots-budget.tsv. Growth has to raise the
+# budget in the same diff, so reviewers see it (UPSTREAM_SYNC.md pillar 3).
+#
 # Usage: scripts/check-conflict-hotspots.sh [base_commit]
 # Exit 0 on success; exit 1 on any hotspot or HACKING.md drift.
 set -eu
@@ -119,9 +124,41 @@ if [ -n "$undocumented" ]; then
 	status=1
 fi
 
+# Patch-size ratchet. Binary files (numstat "-") are not measured.
+budget_file="scripts/conflict-hotspots-budget.tsv"
+if [ ! -f "$budget_file" ]; then
+	echo "check-conflict-hotspots: $budget_file not found" >&2
+	exit 1
+fi
+
+tab="$(printf '\t')"
+over="$(
+	git diff --numstat --no-renames "${base}..HEAD" | while IFS="$tab" read -r added deleted f; do
+		[ -z "$f" ] && continue
+		[ "$added" = "-" ] && continue
+		printf '%s\n' "$files_at_base" | grep -qxF "$f" || continue
+		size=$((added + deleted))
+		budget="$(awk -F "$tab" -v f="$f" '$1 !~ /^#/ && $2 == f { print $1; exit }' "$budget_file")"
+		if [ -z "$budget" ]; then
+			printf '%s: %s lines, no budget\n' "$f" "$size"
+		elif [ "$size" -gt "$budget" ]; then
+			printf '%s: %s lines, budget %s\n' "$f" "$size" "$budget"
+		fi
+	done
+)"
+
+if [ -n "$over" ]; then
+	echo "check-conflict-hotspots: upstream-file patches exceed their budget in $budget_file:" >&2
+	printf '%s\n' "$over" | sed 's/^/  /' >&2
+	echo >&2
+	echo "Move the fork code into a fork-owned file (UPSTREAM_SYNC.md pillar 3). If the growth is" >&2
+	echo "deliberate, raise the budget in $budget_file in the same PR and update the $hotspots_file entry." >&2
+	status=1
+fi
+
 if [ "$status" -ne 0 ]; then
 	exit "$status"
 fi
 
-echo "check-conflict-hotspots: all modified upstream files are listed in $hotspots_file; $hacking_file names every fork-added GTK file and workflow."
+echo "check-conflict-hotspots: all modified upstream files are listed in $hotspots_file; $hacking_file names every fork-added GTK file and workflow; patch sizes are within budget."
 exit 0
