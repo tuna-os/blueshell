@@ -166,8 +166,10 @@ the two notification strings and the `reloadConfig` quiet-reload block.
 
 - Imports for `Container`, `gio`, `glib` already exist upstream — no
   new imports.
-- Private struct gains `new_tab_button`, `new_tab_button_compact`
-  template-child bindings (existing widgets we needed to grab), and one
+- Private struct gains `new_tab_button`, `new_tab_button_compact`,
+  `menu_button` and `menu_button_compact` template-child bindings
+  (existing widgets we needed to grab), a `tab_context_menu: *gio.Menu`
+  field (bound with `bindTemplateChildPrivate`), and one
   `hamburger: window_menu.HamburgerMenu` field.
 - The Ptyxis-style hamburger menu (menu model, System / Light / Dark
   style selector, zoom row) lives in the fork-owned
@@ -176,8 +178,13 @@ the two notification strings and the `reloadConfig` quiet-reload block.
   `hamburger.syncThemeSelectors()` in `propConfig` and
   `propMenuActive`, and `hamburger.setZoomText(...)` in
   `updateZoomLabel`.
+- `init` gains an `initTabPaletteMenu` call, which builds the per-tab
+  palette context menu.
 - Actions array gains `new-tab-in-container`, `set-theme`, `zoom-in`,
-  `zoom-out`, `zoom-reset`.
+  `zoom-out`, `zoom-reset`, `context-tab-palette`,
+  `context-tab-palette-reset`, `fullscreen`, `unfullscreen`,
+  `tab-overview` and `next-blocked-agent`, each with its `action*`
+  handler.
 - `refreshContainerMenu` builds a Gio.Menu from
   `Application.containerModel` and sets it on both split buttons.
 - `spawnInContainerById` + `actionNewTabInContainer` + helpers
@@ -187,6 +194,11 @@ the two notification strings and the `reloadConfig` quiet-reload block.
   and spawns the new tab page carrying `.container_spawn_token = token`.
   After tab creation, pending container metadata is applied to the
   freshly-selected `Adw.TabPage` and transaction resources are finalized.
+
+**Patch size:** budgeted in `scripts/conflict-hotspots-budget.tsv`
+(see UPSTREAM_SYNC.md pillar 3). New fork logic here goes in a
+fork-owned file; the container spawn and palette code are the next
+candidates to move.
 
 **Why it can break:** upstream redesigns the new-tab dropdown, the
 actions array, or the action wiring.
