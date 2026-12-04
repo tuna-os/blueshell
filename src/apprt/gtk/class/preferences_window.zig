@@ -1413,7 +1413,7 @@ pub const PreferencesWindow = extern struct {
         );
 
         for (palettes, 0..) |p, idx| {
-            const v = osc_palette.variantFor(&p, Application.default().colorScheme());
+            const v = osc_palette.variantFor(&p, Application.default().currentColorScheme());
             const bg = v.background orelse palette_mod.RGB{ .r = 0x20, .g = 0x20, .b = 0x20 };
             const fg = v.foreground orelse palette_mod.RGB{ .r = 0xe0, .g = 0xe0, .b = 0xe0 };
             const muted = palette_mod.RGB{
@@ -1475,7 +1475,7 @@ pub const PreferencesWindow = extern struct {
     /// stylesheet installed by buildPaletteCSS provides the colors via
     /// the unique `pp-card-{idx}` class.
     pub fn makePaletteCard(p: palette_mod.Palette, idx: usize) ?*gtk.Button {
-        const v = osc_palette.variantFor(&p, Application.default().colorScheme());
+        const v = osc_palette.variantFor(&p, Application.default().currentColorScheme());
 
         // Outer vertical box: name (top), sample (middle), color strip (bottom).
         const box = gtk.Box.new(gtk.Orientation.vertical, 8);
