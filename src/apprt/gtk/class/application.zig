@@ -1890,6 +1890,7 @@ pub const Application = extern struct {
             .dark => .force_dark,
             .light => .force_light,
         });
+    }
 
     /// Setup signal handlers
     fn startupSignals(self: *Self) void {
