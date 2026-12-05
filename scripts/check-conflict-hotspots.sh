@@ -39,6 +39,13 @@ elif git rev-parse --verify upstream/main >/dev/null 2>&1; then
 	base="$(git merge-base HEAD upstream/main)"
 elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
 	base="$(git merge-base HEAD ghostty/main)"
+elif git fetch --quiet --filter=blob:none https://github.com/ghostty-org/ghostty.git main 2>/dev/null \
+	&& git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 \
+	&& git merge-base HEAD FETCH_HEAD >/dev/null 2>&1; then
+	# CI checkouts have no ghostty remote. The patch-size budgets are measured
+	# against the real upstream merge-base, so use it rather than the stale
+	# first-fork-commit fallback below, which never advances across syncs.
+	base="$(git merge-base HEAD FETCH_HEAD)"
 else
 	first_fork_commit="$(git log --grep='^ptyxis-port: M1+M2' -n 1 --format='%H')"
 	if [ -n "$first_fork_commit" ]; then

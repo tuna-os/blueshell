@@ -24,12 +24,14 @@
 04cb
 0xdvc
 12ya
+3x-haust
 -4rh1t3ct0r7
 52dyd
 a-lang
 aalhendi
 aaron-ang
 abdurrahmanski
+abhinavgautam01
 abudvytis
 adrum
 agoodkind
@@ -44,6 +46,7 @@ alex19ep
 alexbathome
 alexfeijoo44
 alexjuca
+aljohri
 alosarjos
 amadeus
 and-rs
@@ -51,9 +54,13 @@ andrejdaskalov
 anhthang
 anmitalidev
 anthonyzhoon
+aohanhongzhi
 aprilnea
+arc-source-coder
+aredmondd
 arneshbanerjee
 arvin7liu
+aryanhamedani
 athaapa
 atomk
 aurelleb
@@ -68,6 +75,7 @@ bennettp123
 benodiwal
 bernsno
 beryesa
+binaryfire
 bitigchi
 bkircher
 bleikurr
@@ -77,14 +85,19 @@ brentschroeter
 brianc442
 by-nelson
 c0x0o
+cammeresi
 carldaws
 carlvillads
 cespare
 charliie-dev
 chernetskyi
 chronologos
+clavinjune
 clemg
+clinta
 cmwetherell
+complexsplit
+craig-b
 crayxt
 craziestowl
 -creativision meatproxying
@@ -96,9 +109,14 @@ d-dudas
 daiimus
 damyanbogoev
 danneu
+danudey
 danulqua
 dariogriffo
+database64128
 dave92082
+davey-hughes
+davidbrochart
+davidhodge
 -davidpmclaughlin Refusing to follow AI policy and exhibit good faith behavior
 davidsanchez222
 deblasis
@@ -110,6 +128,7 @@ diego-moment
 diegoarmstrong
 dkinzler
 dmehala
+dmkenney
 dmunozv04
 dobbylee
 dolzenko
@@ -120,6 +139,7 @@ douglas-macgregor
 drepper
 dungdm93
 dzhlobo
+edsarmiento
 ekaterinepapava
 ekusiadadus
 elias8
@@ -146,10 +166,14 @@ fru1tworld
 gaborbernat
 gadgetman6
 gagbo
+ghdtjdwn
 ghokun
 gmile
+goetzc
 gordonbondon
+-gotar No HITL
 gotenksin
+gourneau
 gpanders
 guilhermetk
 -guysoft LLM communication (likely automated)
@@ -157,6 +181,7 @@ h3nock
 hackattack
 hakonhagland
 halosatrio
+hamidp
 heaths
 heddxh heddxh
 heitoraugustoln
@@ -170,7 +195,9 @@ hulet
 i999rri
 ibaios
 icodesign
+-ifmael
 illiakrauchanka
+inv1x
 j-c-m
 j0hnm4r5
 jacobsandlund
@@ -181,9 +208,14 @@ jamylak
 jarred-sumner
 jcollie
 jesusvazquez
+jglanz
 jguthmiller
+jin-eden
+-jischeng
 jmcgover
 jmr
+joariasl
+johnrichardrinehart
 johnslavik
 jordandm
 josephmart
@@ -207,18 +239,23 @@ kloneets
 knu
 -kody-w
 konstantinhudyakov
+-kooshapari No HITL
 koranir
 korikhin
 kostich
+krios2146
 kristina8888
 kristofersoler
 kylesower
 laxystem
 lebdron
+lehni
 lepips
 liby
 linustalacko
+locriani
 lonsagisawa
+lordversa
 lotheac
 louisunlimited
 luisnquin
@@ -227,6 +264,7 @@ mac0ne
 maddythewisp
 magnussp
 mahnokropotkinvich
+mangkoran
 marijagjorgjieva
 markdorison
 markhuot
@@ -246,12 +284,14 @@ minorcell
 misairuzame
 mischief
 mistertea
+-misterwanted holy meat proxy
 mitchellh
 miupa
 mjbommar
 mlabbe
 mohshami
 molechowski
+montmejat
 moonmao42
 moonward
 -morgengeluk Appears to be using AI inappropriately even after it was requested they abide by the AI policy (there is clear evidence of the person-in-the-loop not attempting to clean up AI generated text, and their AI disclosure itself reads like AI-generated text and shows no signs of remorse or intent to improve).
@@ -264,6 +304,8 @@ myleshen
 nagato-yuzuru
 natesmyth
 neo773
+neobrain
+neomantra
 neoto
 neurosnap
 nicholas-ochoa
@@ -275,10 +317,13 @@ nmggithub
 noib3
 nolinmcfarland
 nouritsu
+nurpax
 nwehg
 ocean6954
 ollieatkinson
 ollioddi
+olrtg
+orion0616
 oshdubh
 otomn
 paaloeye
@@ -302,7 +347,9 @@ pressatojump
 prihlop
 priyans-hu
 pssalman
+pugma
 puzza007
+pyre909
 qappell
 quinnypig
 qwerasd205
@@ -323,8 +370,11 @@ rmengelbrecht
 rmunn
 robmorgan
 rockorager
+roggerfabri
+romen
 ronijacobson
 rpfaeffle
+rtgibbons
 ruoyouz
 ruseel
 sahilkmishra
@@ -342,6 +392,7 @@ silveirapf
 simonbcn
 slowdub
 slsrepo
+sm010422
 stepankandrushin
 steven-tk
 sunshine-syz
@@ -353,12 +404,16 @@ tasselx
 tbrundige
 tdgroot
 tdslot
+teddytennant
+thapakrish
 thirstycrow
 -thomas-trijindev No human in the loop
 thomasfedb
 thoutbeckers
 ticclick
 tnagatomi
+tomups
+tonypapousek
 toppk
 tothedarktowercame
 trag1c
@@ -386,10 +441,14 @@ yabbal
 yak3d
 yamshta
 ydah
+yeager
+yinxiangshi
 -zaviro
 zenangst
 zenyr
 zeshi09
+zingzy
 zlitus
 -zorzysty Meatproxying
 zubb
+zzznu

@@ -38,7 +38,7 @@ pub const Variant = struct {
     background: ?RGB = null,
     foreground: ?RGB = null,
     cursor: ?RGB = null,
-    colors: [16]?RGB = .{null} ** 16,
+    colors: [16]?RGB = @splat(null),
 };
 
 pub const Palette = struct {
