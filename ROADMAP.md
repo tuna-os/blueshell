@@ -1,6 +1,6 @@
 # Blueshell Roadmap
 
-**Last updated**: 2026-11-25 | **Status**: Shipping to the TunaOS Flatpak remote, latest release v1.3.1
+**Last updated**: 2026-11-25 | **Status**: Shipping on FlatPark, latest release v1.3.1
 
 Part of the [TunaOS](https://tunaos.org) ecosystem. A container-native GNOME
 terminal: Ptyxis-style user experience on the Ghostty rendering engine,
@@ -27,7 +27,7 @@ that decision was made.
 
 | | |
 |---|---|
-| Distribution | `org.tunaos.blueshell` in the TunaOS Flatpak remote since 2026-08-27, `latest` tag, amd64 + arm64 |
+| Distribution | `org.tunaos.blueshell` on FlatPark (release tarballs, amd64 + arm64). Also still indexed in the old TunaOS remote since 2026-08-27, which TunaOS no longer uses |
 | Versioning | `v1.3.1` released 2026-10-14, plus a rolling `tip` pre-release ([#59](https://github.com/tuna-os/blueshell/issues/59), closed) |
 | Upstream freshness | Rebased onto upstream Ghostty `7597e85f` (committed upstream 2026-10-13) by [#142](https://github.com/tuna-os/blueshell/pull/142); no upstream commit has landed since ([#231](https://github.com/tuna-os/blueshell/issues/231)) |
 | Upstream sync automation | `upstream-sync.yml` was repaired ([#57](https://github.com/tuna-os/blueshell/issues/57), closed) but has been switched off since 2026-10-15, so no weekly run has happened since ([#231](https://github.com/tuna-os/blueshell/issues/231)) |
@@ -63,7 +63,7 @@ without the other publishes drift.
 |---|---|
 | A version exists | A version tagged from `ptyxis-port`, carried into the Flatpak publish alongside `latest`, so the remote offers something pinnable and a bug report can name a build. In part: `v1.3.1` is tagged and its release carries the Flatpak bundles, but `publish-flatpak.yml` still pushes the remote image as `latest` only |
 | Provenance is stated | Release notes naming the upstream Ghostty commit the build is rebased on. For a fork this is the load-bearing field — it is the answer to "which upstream fixes do I have" |
-| The front page matches reality | Met: README Installation leads with the TunaOS remote (`flatpak remote-add … tuna-os.flatpakrepo`) |
+| The front page matches reality | Met: README Installation leads with FlatPark (`flatpak install flatpark org.tunaos.blueshell`) |
 | Publish is gated | The Flatpak publish refuses to run past a stated upstream-staleness threshold. Shipping to a user-facing remote from an unbounded gap is what turns a maintenance problem into a user-facing one |
 | Rollback is an operation | A prior tagged digest retained in the index and a documented procedure for pointing the remote back at it |
 

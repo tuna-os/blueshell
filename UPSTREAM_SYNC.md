@@ -97,12 +97,12 @@ workflow's `fetch upstream main` at the release tag instead.
 
 `.github/workflows/publish-ghostty-flatpak.yml` builds **pinned
 upstream Ghostty** (`com.mitchellh.ghostty`) and publishes it to the same
-TunaOS Flatpak remote as Blueshell, so a user can install either terminal
-— or both, since the app IDs differ — from one remote:
+old TunaOS Flatpak remote as Blueshell (the app IDs differ, so both can be
+installed side by side).
 
-```sh
-flatpak install tuna-os com.mitchellh.ghostty
-```
+TunaOS no longer uses that remote, and this Ghostty build is not on FlatPark
+yet ([flatpark/flatpark#928](https://github.com/flatpark/flatpark/issues/928),
+via the tarballs in [docs/ghostty-releases.md](docs/ghostty-releases.md)).
 
 The manifest is owned by this repo
 (`flatpak/ghostty-stock/com.mitchellh.ghostty.yml`): it builds a pinned upstream
