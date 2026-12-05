@@ -1,21 +1,22 @@
 name: Publish Ghostty Flatpak
 
-# Republish stock upstream Ghostty (com.mitchellh.ghostty) onto the TunaOS
-# Flatpak remote, alongside Blueshell. The app is built from a pinned
-# upstream commit (see `commit:` in flatpak/com.mitchellh.ghostty.yml)
+# Build stock upstream Ghostty (com.mitchellh.ghostty) and publish its /app
+# tree as versioned release tarballs, which FlatPark repackages
+# (flatpark#928). Nothing goes to GHCR or to the tuna-os Flatpak remote
+# (tunaos.org/flatpak), which TunaOS no longer uses.
+#
+# The app is built from a pinned upstream commit (see `commit:` in flatpak/com.mitchellh.ghostty.yml)
 # with one TunaOS addition: a launcher wrapper that passes the host's
 # ~/.config/ghostty as optional config files, because Flatpak redirects
 # XDG_CONFIG_HOME into the sandbox and the host config would otherwise
 # never be read (tuna-os/blueshell#117). No patches to upstream's source.
 #
 # Because the app IDs differ (com.mitchellh.ghostty vs org.tunaos.blueshell),
-# a user can install both side by side from the one remote.
+# a user can install both side by side.
 #
 # This lives in blueshell rather than in a tuna-os/ghostty fork because a
-# fork would be a repo whose only original content is this file, with a
-# second index credential (FLATPAK_INDEX_DEPLOY_KEY) to provision and an
-# upstream-sync mechanism to maintain. The registry path and index entry are
-# still ghostty's own (tuna-os/ghostty), separate from blueshell's.
+# fork would be a repo whose only original content is this file, with an
+# upstream-sync mechanism to maintain.
 #
 # The body is the canonical tuna-os pipeline in tuna-os/.github, the same
 # reusable workflow mariner, mandelbrot, dualcut and the four
@@ -56,14 +57,10 @@ concurrency:
 
 jobs:
   publish:
-    # Forks don't publish. A fork running this on dispatch would push to its
-    # own ghcr namespace, and -- if it also carried FLATPAK_INDEX_DEPLOY_KEY --
-    # would write an image nobody in the org built into the shared index.
+    # Fork PRs are skipped: the called workflow and the release jobs below
+    # need write permissions a cross-repo PR does not get.
     # NOTE: `github.repository` is always the base repo, even for fork PRs,
-    # so compare the PR head repo instead. The secrets forwarded below
-    # (FLATPAK_INDEX_DEPLOY_KEY, the docs deploy key
-    # the called workflow pushes the index with) are unavailable on
-    # cross-repo PRs, so a fork PR is skipped rather than run without them.
+    # so compare the PR head repo instead.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # The called workflow requires both permissions, including on PR runs.
     permissions:
@@ -73,12 +70,8 @@ jobs:
     with:
       app-id: com.mitchellh.ghostty
       manifest-path: flatpak/ghostty-stock/com.mitchellh.ghostty.yml
-      # Registry path and central-index entry, deliberately not this repo:
-      # ghcr.io/tuna-os/ghostty, so it doesn't collide with blueshell's own
-      # entry. The package is created under the org by this repo's
-      # GITHUB_TOKEN and must be made public once, by hand, after the first
-      # successful run -- a private package fails to install exactly like a
-      # missing one.
+      # Ghostty's own name (not this repo's), so artifacts and any registry
+      # path never collide with Blueshell's. Nothing is pushed with it.
       repo-name: tuna-os/ghostty
       # Pull requests only validate the build; schedule and dispatch publish.
       # (Never "whatever upstream main is this Sunday". The 2026-09-20 run
@@ -94,14 +87,12 @@ jobs:
       # the manifest. Bump it deliberately via PR after checking the
       # build-only job here and the app in a VM. The current pin is
       # upstream main from 2026-09-13, which Utah's e2e passed with.)
-      publish: ${{ github.event_name != 'pull_request' }}
+      # No registry push or index update, on any event: the build's OCI
+      # artifacts feed the export jobs below, which make the release.
+      publish: false
       # FlatPark needs /app-tree tarballs, not .flatpak bundles. The jobs
       # below export the shared build's OCI artifacts into a separate release.
       attach-bundles: false
-    # The only secrets the called workflow declares and reads.
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
-      FLATPAK_INDEX_TOKEN: ${{ secrets.FLATPAK_INDEX_TOKEN }}
 
   export-tarballs:
     name: Export Ghostty release (${{ matrix.arch }})
