@@ -47,6 +47,7 @@ modules:
         -Doptimize=ReleaseFast
         -Dcpu=baseline
         -Dflatpak=true
+        -Dinstalled-exe-path=/app/bin/ghostty
         -Dstrip=false
         -fno-sys=oniguruma
         --prefix /app
@@ -62,7 +63,7 @@ modules:
       # two vendored files noted in dependencies.yml.
       - type: git
         url: https://github.com/ghostty-org/ghostty.git
-        commit: 7597e85fd0c9c46716632c1a744f13690c1a3572
+        commit: 09156609ea3c45b5c574c7d98f4806022e4f7cb7
 
       # Must be named exactly zig-packages.json: flatpak-builder only
       # downloads and unpacks the listed archives for that filename.
