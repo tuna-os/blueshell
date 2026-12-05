@@ -1,9 +1,9 @@
 name: Publish Flatpak
 
-# Build Blueshell as a Flatpak OCI image for x86_64 and aarch64, push both
-# to GHCR, and update the TunaOS Flatpak index (tunaos.org/flatpak) so
-# `flatpak install tuna-os org.tunaos.blueshell` serves current builds.
-# It also exports the built /app tree as a per-arch tarball: FlatPark only
+# Build Blueshell as a Flatpak OCI image for x86_64 and aarch64 and push
+# both to GHCR. Users install it from FlatPark (org.tunaos.blueshell), not
+# the tuna-os Flatpak remote (tunaos.org/flatpak), which TunaOS no longer
+# uses or publishes to. It also exports the built /app tree as a per-arch tarball: FlatPark only
 # accepts tar/zip/deb/AppImage release downloads (not .flatpak bundles),
 # and the tarball is exactly what the bundle and OCI image ship.
 #
@@ -14,8 +14,7 @@ name: Publish Flatpak
 #
 # Push-triggered publishes gate on the repo living in the tuna-os org;
 # manual dispatch also works from forks: the image then goes to the fork
-# owner's ghcr namespace, and the tuna-os/docs index update runs when the
-# FLATPAK_INDEX_DEPLOY_KEY (or legacy FLATPAK_INDEX_TOKEN) secret is set.
+# owner's ghcr namespace.
 
 on:
   push:
@@ -144,67 +143,6 @@ jobs:
             "docker://${IMAGE}:latest-x86_64"
           skopeo copy oci:blueshell-aarch64.oci \
             "docker://${IMAGE}:latest-aarch64"
-
-      - name: Generate index snippet (x86_64)
-        uses: tuna-os/.github/.github/actions/update-flatpak-index@main
-        with:
-          oci-dir: blueshell-x86_64.oci
-          index-file: blueshell-index-snippet.json
-          repo-name: ${{ github.repository_owner }}/blueshell
-          tags: latest
-          require-appstream: "true"
-
-      - name: Generate index snippet (aarch64)
-        uses: tuna-os/.github/.github/actions/update-flatpak-index@main
-        with:
-          oci-dir: blueshell-aarch64.oci
-          index-file: blueshell-index-snippet.json
-          repo-name: ${{ github.repository_owner }}/blueshell
-          tags: latest
-          require-appstream: "true"
-
-      - name: Show index snippet
-        run: cat blueshell-index-snippet.json
-
-      - name: Upload index snippet
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: blueshell-index-snippet
-          path: blueshell-index-snippet.json
-          retention-days: 30
-
-      - name: Check central index credential
-        id: central-index
-        env:
-          FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
-          FLATPAK_INDEX_TOKEN: ${{ secrets.FLATPAK_INDEX_TOKEN }}
-        run: |
-          if [ -z "$FLATPAK_INDEX_DEPLOY_KEY" ] && [ -z "$FLATPAK_INDEX_TOKEN" ]; then
-            echo "::notice::Neither FLATPAK_INDEX_DEPLOY_KEY nor FLATPAK_INDEX_TOKEN is set — skipping tuna-os/docs index update."
-            echo "::notice::Merge the blueshell-index-snippet artifact's Results entry into tuna-os/docs:static/flatpak/index/static manually."
-            exit 0
-          fi
-          echo "enabled=true" >> "$GITHUB_OUTPUT"
-
-      - name: Update central index (x86_64)
-        if: steps.central-index.outputs.enabled == 'true'
-        uses: tuna-os/.github/.github/actions/publish-flatpak-index@4f08bf7b295f70306352e0e865b7f3d5bc08d5f6 # main
-        with:
-          oci-dir: blueshell-x86_64.oci
-          repo-name: ${{ github.repository_owner }}/blueshell
-          tags: latest
-          ssh-key: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
-          token: ${{ secrets.FLATPAK_INDEX_TOKEN }}
-
-      - name: Update central index (aarch64)
-        if: steps.central-index.outputs.enabled == 'true'
-        uses: tuna-os/.github/.github/actions/publish-flatpak-index@4f08bf7b295f70306352e0e865b7f3d5bc08d5f6 # main
-        with:
-          oci-dir: blueshell-aarch64.oci
-          repo-name: ${{ github.repository_owner }}/blueshell
-          tags: latest
-          ssh-key: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
-          token: ${{ secrets.FLATPAK_INDEX_TOKEN }}
 
   release-bundles:
     name: Attach bundles to release
