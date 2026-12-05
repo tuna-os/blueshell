@@ -37,25 +37,24 @@ Never post account credentials or API keys in issues or pull requests.
 
 ## Installation
 
-### TunaOS Flatpak remote (recommended)
+### FlatPark (recommended)
+
+Blueshell is on [FlatPark](https://flatpark.org/apps/org.tunaos.blueshell),
+which repackages the x86_64 and aarch64 tarballs of each release. FlatPark apps
+use Flathub runtimes, so add both remotes:
 
 ```sh
-flatpak remote-add --if-not-exists tuna-os https://tunaos.org/flatpak/tuna-os.flatpakrepo
-flatpak install tuna-os org.tunaos.blueshell
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install flatpark org.tunaos.blueshell
 ```
 
-Updates then arrive through normal `flatpak update`. Both x86_64 and aarch64
-are published. Note that while OCI builds and rolling tip releases publish
-automatically on every commit to `ptyxis-port`, refreshing the live `tuna-os`
-remote index requires the repository secret `FLATPAK_INDEX_TOKEN` (a PAT with
-push access to `tuna-os/docs`). When the secret is unset (such as in forks or
-before maintainer provisioning), the publish workflow skips the index update
-and uploads a `blueshell-index-snippet` artifact; maintainers can then provision
-the secret and re-run, or manually merge the snippet's `Results` entry into
-`tuna-os/docs:static/flatpak/index/static` (see
-[.github/workflows/publish-flatpak.yml](.github/workflows/publish-flatpak.yml)
-and [docs/TUNA_OS_PROMOTION.md](docs/TUNA_OS_PROMOTION.md)). The app
-is listed on [tunaos.org](https://tunaos.org/) alongside the other TunaOS apps.
+Updates then arrive through normal `flatpak update`, a little after each
+release. TunaOS no longer uses its old `tuna-os` remote
+(`tunaos.org/flatpak`). If you installed Blueshell from it, install it again
+from FlatPark with `flatpak install --reinstall flatpark org.tunaos.blueshell`.
+The app is listed on [tunaos.org](https://tunaos.org/) alongside the other
+TunaOS apps.
 
 ### Flatpak bundle — direct download
 

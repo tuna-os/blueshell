@@ -43,13 +43,17 @@ still just `~/.config/ghostty/config` underneath, and always editable).
 
 ## Installing
 
-Released builds are published to the TunaOS Flatpak remote for x86_64 and
-aarch64:
+Released builds are on [FlatPark](https://flatpark.org/apps/org.tunaos.blueshell)
+for x86_64 and aarch64. FlatPark apps use Flathub runtimes, so add both remotes:
 
 ```bash
-flatpak remote-add --if-not-exists tuna-os https://tunaos.org/flatpak/tuna-os.flatpakrepo
-flatpak install tuna-os org.tunaos.blueshell
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install flatpark org.tunaos.blueshell
 ```
+
+TunaOS no longer uses its old `tuna-os` remote. The paragraph below describes
+the OCI publication that still feeds it.
 
 The remote is an OCI index backed by `ghcr.io/tuna-os/blueshell`; see
 [tuna-os/flatpak-index](https://github.com/tuna-os/flatpak-index). Builds are

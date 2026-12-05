@@ -273,11 +273,13 @@ jobs:
           tar -xzf blueshell-x86_64.tar.gz
           \`\`\`
 
-          Or track the TunaOS remote, which serves this same build:
+          Or install it from FlatPark, which repackages the tarballs of
+          each release and keeps it updated:
 
           \`\`\`sh
-          flatpak remote-add --if-not-exists tuna-os https://tunaos.org/flatpak/tuna-os.flatpakrepo
-          flatpak install tuna-os org.tunaos.blueshell
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+          flatpak install flatpark org.tunaos.blueshell
           \`\`\`
           "
 
