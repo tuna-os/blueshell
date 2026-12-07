@@ -51,7 +51,7 @@ For release builds add `-Doptimize=ReleaseFast`.
 For native builds outside of Fedora/Silverblue toolboxes:
 
 - Install the distribution-specific packages listed in [README.md](README.md#dependencies-by-distribution) (Ubuntu/Debian `apt`, Arch `pacman`, openSUSE `zypper`).
-- Ensure `blueprint-compiler` is version 0.16 or newer.
+- Ensure `blueprint-compiler` is version 0.20 or newer.
 - If your distribution does not package `gtk4-layer-shell`, build with `-fno-sys=gtk4-layer-shell` to compile the bundled version.
 - Build directly: `zig build -Dapp-runtime=gtk` (optionally `-fno-sys=gtk4-layer-shell`).
 
@@ -359,7 +359,7 @@ The following workflows are actively maintained and run in the `tuna-os/blueshel
 | **upstream-sync** | `upstream-sync.yml` | Cron (Mondays 09:00 UTC), dispatch | Rebase automation onto `ghostty-org/ghostty:main`. If clean rebase succeeds, opens a sync PR; if conflicts arise, files an issue with conflict hotspots and commit range. See [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md). |
 | **Actions Security** | `actions-security.yml` | PR, Push (`ptyxis-port`) | Verifies `.github/workflows/actions.lock` and runs zizmor over the workflows; both fail the run on a finding. |
 | **Clean Artifacts** | `clean-artifacts.yml` | Cron (Daily 00:00 UTC), dispatch | Prunes workflow run artifacts older than 1 week to conserve repository storage. |
-| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.16 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
+| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.20 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
 
 ### Inherited Upstream Workflows
 

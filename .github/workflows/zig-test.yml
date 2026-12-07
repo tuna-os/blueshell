@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
 
       # Same toolchain as ptyxis-tests.yml: the app's translate-c steps need
-      # GTK/libadwaita headers, and blueprint-compiler must be 0.16.
+      # GTK/libadwaita headers, and blueprint-compiler must be 0.20.
       - name: Install GTK/libadwaita toolchain
         run: |
           sudo apt-get update
@@ -29,7 +29,8 @@ jobs:
             libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
             libxml2-utils python3-gi
 
-      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+      # Upstream ghostty 3e189128c raised the minimum to 0.20.0.
+      - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
         run: |
           git init "$HOME/blueprint-compiler"
           cd "$HOME/blueprint-compiler"
@@ -38,7 +39,7 @@ jobs:
           # the job. Steps run under bash -e, so keep the fetch in an `if`.
           fetched=0
           for attempt in 1 2 3 4; do
-            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+            if git fetch --depth 1 origin aa5298cc1677cf855bd61f9671607362bd203f4f; then
               fetched=1
               break
             fi
@@ -52,7 +53,7 @@ jobs:
           # which Ghostty's semver check can't parse — answer it ourselves.
           cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
           #!/bin/sh
-          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          if [ "\$1" = "--version" ]; then echo 0.20.0; exit 0; fi
           exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
           EOF
           chmod +x "$HOME/.local/bin/blueprint-compiler"

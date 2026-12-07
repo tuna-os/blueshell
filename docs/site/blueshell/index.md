@@ -70,7 +70,7 @@ flatpak-builder --install --user build-dir flatpak/org.tunaos.blueshell.yml
 
 ### Option B: Native Zig build
 
-Requires Zig 0.15.x and the GTK4/libadwaita stack (blueprint-compiler ≥ 0.16):
+Requires Zig 0.15.x and the GTK4/libadwaita stack (blueprint-compiler ≥ 0.20):
 
 ```bash
 # Fedora 43+ (host or toolbox):

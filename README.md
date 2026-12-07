@@ -96,7 +96,7 @@ sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel meso
 ```sh
 sudo apt install libgtk-4-dev libadwaita-1-dev blueprint-compiler meson gettext libxml2-utils
 ```
-*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.16 or newer (on older distros, clone from upstream or install via pip/flatpak).
+*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.20 or newer (on older distros, clone from upstream or install via pip/flatpak).
 
 **Arch Linux:**
 ```sh
