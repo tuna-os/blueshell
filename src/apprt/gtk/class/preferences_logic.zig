@@ -99,10 +99,10 @@ fn expectParsesAsEnum(comptime E: type, table: []const []const u8) !void {
     // ...and every enum member must appear in the table, so an upstream
     // addition (new shell, new tab-bar mode) fails loudly here instead
     // of being silently unreachable from the UI.
-    inline for (@typeInfo(E).@"enum".fields) |f| {
+    inline for (@typeInfo(E).@"enum".field_names) |f| {
         var found = false;
         for (table) |v| {
-            if (std.mem.eql(u8, v, f.name)) found = true;
+            if (std.mem.eql(u8, v, f)) found = true;
         }
         if (!found) return error.EnumValueMissingFromTable;
     }

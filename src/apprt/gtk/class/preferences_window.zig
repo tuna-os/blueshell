@@ -1381,7 +1381,7 @@ pub const PreferencesWindow = extern struct {
         try buildPaletteCSS(priv.palette_flowbox.as(gtk.Widget), palettes);
 
         var shown: usize = 0;
-        var featured_placed: std.StaticBitSet(featured_palette_ids.len) = .initEmpty();
+        var featured_placed: std.StaticBitSet(featured_palette_ids.len) = .empty;
         for (palettes, 0..) |p, idx| {
             if (!show_all) {
                 const fi = featuredPaletteIndex(p.id) orelse continue;
