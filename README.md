@@ -83,7 +83,7 @@ flatpak-builder --install --user build-dir flatpak/org.tunaos.blueshell.yml
 
 ### Build from source
 
-Requires Zig 0.16.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
+Requires Zig 0.17.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
 
 #### Dependencies by distribution
 
@@ -112,7 +112,7 @@ sudo zypper install gtk4-devel libadwaita-devel blueprint-compiler meson
 #### Building
 
 ```sh
-# Download Zig 0.16.x from https://ziglang.org/download/ and put on PATH
+# Download Zig 0.17.x from https://ziglang.org/download/ and put on PATH
 
 git clone https://github.com/tuna-os/blueshell
 cd blueshell

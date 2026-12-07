@@ -1380,7 +1380,7 @@ pub const Window = extern struct {
         // font_size and original_font_size are on the core Surface struct.
         const pct = core.font_size.points / core.config.original_font_size * 100.0;
         var buf: [16]u8 = undefined;
-        const s = std.fmt.bufPrintZ(&buf, "{d:.0}%", .{pct}) catch return;
+        const s = std.mem.printSentinel(&buf, "{d:.0}%", .{pct}, 0) catch return;
         priv.hamburger.setZoomText(s.ptr);
     }
 
@@ -2332,10 +2332,11 @@ pub const Window = extern struct {
                 const child = page.getChild();
                 if (gobject.ext.cast(Tab, child)) |tab_obj| {
                     var buf: [128]u8 = undefined;
-                    const composed = std.fmt.bufPrintZ(
+                    const composed = std.mem.printSentinel(
                         &buf,
                         "{s} · ",
                         .{t},
+                        0,
                     ) catch t;
                     tab_obj.setTitlePrefix(composed);
                 }
@@ -2462,13 +2463,13 @@ pub const Window = extern struct {
         // introduce a local named `alloc` here: it would shadow the
         // surrounding type's `alloc` method (Zig rejects the shadowing).
         const title_copy = if (display_name.len > 0)
-            try self.alloc().dupeZ(u8, display_name)
+            try self.alloc().dupeSentinel(u8, display_name, 0)
         else
             null;
         errdefer if (title_copy) |t| self.alloc().free(t);
 
         const icon_copy = if (icon_name.len > 0)
-            try self.alloc().dupeZ(u8, icon_name)
+            try self.alloc().dupeSentinel(u8, icon_name, 0)
         else
             null;
         errdefer if (icon_copy) |icon| self.alloc().free(icon);
@@ -2646,9 +2647,9 @@ pub const Window = extern struct {
                 }
                 continue;
             };
-            const name_z = palette_alloc.dupeZ(u8, p.name) catch continue;
+            const name_z = palette_alloc.dupeSentinel(u8, p.name, 0) catch continue;
             defer palette_alloc.free(name_z);
-            const id_z = palette_alloc.dupeZ(u8, p.id) catch continue;
+            const id_z = palette_alloc.dupeSentinel(u8, p.id, 0) catch continue;
             defer palette_alloc.free(id_z);
 
             const item = gio.MenuItem.new(name_z.ptr, null);

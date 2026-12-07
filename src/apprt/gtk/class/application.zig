@@ -870,14 +870,6 @@ pub const Application = extern struct {
             .search_total => Action.searchTotal(target, value),
             .search_selected => Action.searchSelected(target, value),
 
-            // cell_size fires when the font metrics change (zoom in/out).
-            // The renderer already handles reflowing; we just acknowledge it.
-            // Full window-step-resize support can be added later.
-            .cell_size => return switch (target) {
-                .app => false,
-                .surface => true,
-            },
-
             // Unimplemented
             .secure_input,
             .close_all_windows,
@@ -1596,7 +1588,7 @@ pub const Application = extern struct {
     /// then well-known system install locations.
     fn resolveAgentPath(alloc: std.mem.Allocator) ![:0]u8 {
         if (global.environ().getPosix("PTYXIS_AGENT_PATH")) |p| {
-            return try alloc.dupeZ(u8, p);
+            return try alloc.dupeSentinel(u8, p, 0);
         }
 
         // Try paths relative to the running executable.
@@ -1639,7 +1631,7 @@ pub const Application = extern struct {
         };
         for (candidates) |c| {
             std.Io.Dir.accessAbsolute(global.io(), c, .{}) catch continue;
-            return try alloc.dupeZ(u8, c);
+            return try alloc.dupeSentinel(u8, c, 0);
         }
         return error.AgentNotFound;
     }

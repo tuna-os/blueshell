@@ -17,7 +17,7 @@ Never post account credentials or API keys in issues or pull requests.
 
 ## Quick start (Fedora / Silverblue)
 
-Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.16.x on PATH.
+Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.17.x on PATH.
 
 ```sh
 # One-time: create the build toolbox
@@ -26,9 +26,9 @@ toolbox enter finupdate
 sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel \
     meson gtk4-devel gobject-introspection-devel
 
-# Zig 0.16.x (run on the host — $HOME is shared)
-curl -L https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz | tar xJ -C ~/.local/
-ln -sf ~/.local/zig-x86_64-linux-0.16.0/zig ~/.local/bin/zig
+# Zig 0.17.x (run on the host — $HOME is shared)
+curl -L https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz | tar xJ -C ~/.local/
+ln -sf ~/.local/zig-x86_64-linux-0.17.0/zig ~/.local/bin/zig
 ```
 
 Build the GTK app:
@@ -396,7 +396,7 @@ These workflows are inherited from upstream Ghostty (`ghostty-org/ghostty`). Mos
    - Follow the principle of least privilege. Declare explicit top-level `permissions:` blocks in workflow files.
    - Workflows opening issues or PRs (like `upstream-sync.yml`) require `contents: write`, `pull-requests: write`, and `issues: write`.
 4. **Zig Versions**:
-   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.16.0`).
+   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.17.0`).
 
 ### Troubleshooting Common CI Failures
 
