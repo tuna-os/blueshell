@@ -3,9 +3,10 @@ name: Publish Flatpak
 # Build Blueshell as a Flatpak OCI image for x86_64 and aarch64 and push
 # both to GHCR. Users install it from FlatPark (org.tunaos.blueshell), not
 # the tuna-os Flatpak remote (tunaos.org/flatpak), which TunaOS no longer
-# uses or publishes to. It also exports the built /app tree as a per-arch tarball: FlatPark only
-# accepts tar/zip/deb/AppImage release downloads (not .flatpak bundles),
-# and the tarball is exactly what the bundle and OCI image ship.
+# uses or publishes to. It also exports the built /app tree as a per-arch
+# tarball: FlatPark only accepts tar/zip/deb/AppImage release downloads
+# (not .flatpak bundles), and the tarball is exactly what the bundle and
+# OCI image ship.
 #
 # Modelled verbatim on tuna-os/finupdate's publish-flatpak.yml (the
 # canonical tuna-os flatpak pipeline), with the same two inherited
