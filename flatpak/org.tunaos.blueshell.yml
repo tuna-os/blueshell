@@ -26,11 +26,11 @@ finish-args:
   - --talk-name=org.freedesktop.Flatpak
   # podman socket (containers picker)
   - --filesystem=xdg-run/podman
-  # Ghostty registers its GTK application on the session bus under its
-  # upstream app-id. Without owning this name the single-instance guard
+  # Blueshell registers its GTK application on the session bus under
+  # its own app-id. Without owning this name the single-instance guard
   # fails and the app silently exits.
-  - --own-name=com.mitchellh.ghostty
-  - --talk-name=com.mitchellh.ghostty
+  - --own-name=org.tunaos.blueshell
+  - --talk-name=org.tunaos.blueshell
   # Belt-and-suspenders: ensure Ghostty finds shell-integration inside
   # the sandbox even if -Dflatpak binary-path resolution falls back.
   - --env=GHOSTTY_RESOURCES_DIR=/app/share/ghostty
