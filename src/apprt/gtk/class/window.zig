@@ -2125,8 +2125,8 @@ pub const Window = extern struct {
         _: ?*glib.Variant,
         self: *Self,
     ) callconv(.c) void {
-        const name = "Ghostty";
-        const icon = "com.mitchellh.ghostty";
+        const name = "Blueshell";
+        const icon = "org.tunaos.blueshell";
         const website = "https://ghostty.org";
 
         if (adw_version.supportsDialogs()) {

@@ -1,10 +1,9 @@
-app-id: com.mitchellh.ghostty-debug
+app-id: org.tunaos.blueshell-debug
 runtime: org.gnome.Platform
 runtime-version: "50"
 sdk: org.gnome.Sdk
 default-branch: tip
 command: ghostty
-rename-icon: com.mitchellh.ghostty
 finish-args:
   # 3D rendering
   - --device=dri
