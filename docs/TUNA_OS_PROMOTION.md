@@ -51,11 +51,12 @@ Notes:
   app-id flip. `rename-appdata-file` still reuses upstream's metainfo —
   replace with a Blueshell metainfo file before Flathub-style listing
   polish matters.
-- Keep `--own-name=com.mitchellh.ghostty` in `finish-args` for now: the
-  GTK application still registers on D-Bus under upstream's id
-  (invisible plumbing, not user-facing branding), and the
-  single-instance guard silently exits without it. Longer-term, patch
-  the app ID in the fork and add a `CONFLICT_HOTSPOTS.md` entry.
+- `finish-args` carries `--own-name=org.tunaos.blueshell` and
+  `--talk-name=org.tunaos.blueshell`: the GTK application registers on
+  D-Bus under the Blueshell app ID, and the single-instance guard
+  silently exits without it. The upstream bus name
+  `com.mitchellh.ghostty` is no longer used; see the app-id entry in
+  `CONFLICT_HOTSPOTS.md`.
 - Internal GObject class names (`GhosttyPtyxis*` in
   `src/apprt/gtk/class/` and their blueprint templates) are not
   user-facing and can be renamed to `Blueshell*` in a follow-up
