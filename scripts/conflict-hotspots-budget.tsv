@@ -61,3 +61,4 @@
 2	src/build/GhosttyResources.zig
 4	src/cli/new_tab.zig
 4	src/cli/new_window.zig
+14	nix/tests.nix

@@ -727,3 +727,18 @@ the id.
 `GhosttyResources.zig`; take upstream's other changes. Grep for
 `com.mitchellh.ghostty` afterwards: only the embedded icon name, the
 bundle id, the i18n domain and the stock-Ghostty manifests should match.
+
+---
+
+## `nix/tests.nix` — LOW risk
+
+**What we changed:** the NixOS VM tests name the debug build by its
+Blueshell id: the `app-org.tunaos.blueshell-debug.service` user unit and
+the `org.tunaos.blueshell-debug` window class replace the
+`com.mitchellh.ghostty-debug` names (7 lines changed, 14 added+deleted).
+
+**Why it can break:** upstream edits the same test lines or adds a
+test that names the application id.
+
+**Resolution recipe:** keep the Blueshell id; take upstream's other
+changes. Grep `nix/tests.nix` for `com.mitchellh.ghostty` afterwards.
