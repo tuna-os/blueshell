@@ -707,7 +707,7 @@ depend on. Investigate before resolving.
 
 ---
 
-## App id files (`info.zig`, `GhosttyResources.zig`, `ipc/*`, `cli/new_*.zig`) — LOW risk
+## `src/apprt/gtk/build/info.zig` + `src/build/GhosttyResources.zig` + `src/apprt/gtk/ipc/new_tab.zig` + `src/apprt/gtk/ipc/new_window.zig` + `src/apprt/gtk/ipc/toggle_quick_terminal.zig` + `src/cli/new_tab.zig` + `src/cli/new_window.zig` — LOW risk
 
 **What we changed:** the GTK application id, D-Bus object path and the
 generated desktop, D-Bus, systemd and metainfo names are
