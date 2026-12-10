@@ -52,13 +52,13 @@ flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.fla
 flatpak install flatpark org.tunaos.blueshell
 ```
 
-TunaOS no longer uses its old `tuna-os` remote. The paragraph below describes
-the OCI publication that still feeds it.
+TunaOS no longer uses its old `tuna-os` remote (`tunaos.org/flatpak`), and
+nothing publishes to it any more. If you installed Blueshell from it, install
+it again from FlatPark with
+`flatpak install --reinstall flatpark org.tunaos.blueshell`.
 
-The remote is an OCI index backed by `ghcr.io/tuna-os/blueshell`; see
-[tuna-os/flatpak-index](https://github.com/tuna-os/flatpak-index). Builds are
-pushed by `.github/workflows/publish-flatpak.yml` on every push to
-`ptyxis-port`.
+`.github/workflows/publish-flatpak.yml` still pushes an OCI image to
+`ghcr.io/tuna-os/blueshell` on every push to `ptyxis-port`.
 
 ## Building
 
@@ -117,4 +117,4 @@ MIT — matching upstream Ghostty (see [LICENSE](https://github.com/tuna-os/blue
 
 - [Ghostty](https://ghostty.org) — the upstream terminal this forks
 - [Ptyxis](https://gitlab.gnome.org/chergert/ptyxis) — the GNOME container terminal whose features are ported here
-- [tuna-os/flatpak-index](https://github.com/tuna-os/flatpak-index) — the TunaOS Flatpak remote this ships through
+- [FlatPark](https://flatpark.org/apps/org.tunaos.blueshell): where released builds are published
