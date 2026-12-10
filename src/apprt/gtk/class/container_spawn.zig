@@ -61,8 +61,8 @@ test "PendingContainerSpawn: takeMasterFd transfers ownership once" {
     const alloc = testing.allocator;
 
     const dummy_fd: c_int = 42;
-    const title_copy = try alloc.dupeZ(u8, "fedora-toolbox");
-    const icon_copy = try alloc.dupeZ(u8, "container-toolbox-symbolic");
+    const title_copy = try alloc.dupeSentinel(u8, "fedora-toolbox", 0);
+    const icon_copy = try alloc.dupeSentinel(u8, "container-toolbox-symbolic", 0);
 
     var spawn = PendingContainerSpawn.init(1001, dummy_fd, title_copy, icon_copy);
     try testing.expectEqual(@as(u64, 1001), spawn.token);
@@ -84,7 +84,7 @@ test "PendingContainerSpawn: deinit cleans up untaken fd" {
     const write_fd = pipe_fds[1];
     defer compat_fd.close(read_fd);
 
-    const title_copy = try alloc.dupeZ(u8, "ubuntu-lts");
+    const title_copy = try alloc.dupeSentinel(u8, "ubuntu-lts", 0);
     var spawn = PendingContainerSpawn.init(2002, write_fd, title_copy, null);
     try testing.expectEqual(@as(c_int, write_fd), spawn.master_fd);
 
@@ -182,8 +182,8 @@ test "PendingContainerSpawn: mock application store token matching and rejection
     store.setPendingContainerSpawn(.{
         .token = token1,
         .master_fd = write_fd,
-        .title = try alloc.dupeZ(u8, "alpine-dev"),
-        .icon = try alloc.dupeZ(u8, "container-generic-symbolic"),
+        .title = try alloc.dupeSentinel(u8, "alpine-dev", 0),
+        .icon = try alloc.dupeSentinel(u8, "container-generic-symbolic", 0),
     });
 
     // Mismatched token (unrelated surface or token2) MUST return null and not consume
@@ -221,7 +221,7 @@ test "PendingContainerSpawn: pre-handoff abort cleans up pipe" {
     const write_fd = pipe_fds[1];
     defer compat_fd.close(read_fd);
 
-    var spawn = PendingContainerSpawn.init(42, write_fd, try alloc.dupeZ(u8, "test-abort"), null);
+    var spawn = PendingContainerSpawn.init(42, write_fd, try alloc.dupeSentinel(u8, "test-abort", 0), null);
     // Simulating pre-handoff error path: spawn.deinit() is called
     spawn.deinit(alloc);
 

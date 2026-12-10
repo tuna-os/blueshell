@@ -83,7 +83,7 @@ flatpak-builder --install --user build-dir flatpak/org.tunaos.blueshell.yml
 
 ### Build from source
 
-Requires Zig 0.16.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
+Requires Zig 0.17.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
 
 #### Dependencies by distribution
 
@@ -96,7 +96,7 @@ sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel meso
 ```sh
 sudo apt install libgtk-4-dev libadwaita-1-dev blueprint-compiler meson gettext libxml2-utils
 ```
-*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.16 or newer (on older distros, clone from upstream or install via pip/flatpak).
+*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.20 or newer (on older distros, clone from upstream or install via pip/flatpak).
 
 **Arch Linux:**
 ```sh
@@ -112,7 +112,7 @@ sudo zypper install gtk4-devel libadwaita-devel blueprint-compiler meson
 #### Building
 
 ```sh
-# Download Zig 0.16.x from https://ziglang.org/download/ and put on PATH
+# Download Zig 0.17.x from https://ziglang.org/download/ and put on PATH
 
 git clone https://github.com/tuna-os/blueshell
 cd blueshell

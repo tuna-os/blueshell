@@ -426,9 +426,9 @@ pub const PreferencesWindow = extern struct {
             leaf.action.format(&action_writer) catch continue;
             const action_str = action_buf[0..action_writer.end];
 
-            const trigger_z = alloc.dupeZ(u8, trigger_str) catch continue;
+            const trigger_z = alloc.dupeSentinel(u8, trigger_str, 0) catch continue;
             defer alloc.free(trigger_z);
-            const action_z = alloc.dupeZ(u8, action_str) catch continue;
+            const action_z = alloc.dupeSentinel(u8, action_str, 0) catch continue;
             defer alloc.free(action_z);
 
             const row = adw.ActionRow.new();
@@ -441,7 +441,7 @@ pub const PreferencesWindow = extern struct {
             edit_btn.as(gtk.Widget).addCssClass("flat");
             edit_btn.as(gtk.Widget).setValign(.center);
             edit_btn.as(gtk.Widget).setTooltipText("Edit keybinding");
-            const action_copy = alloc.dupeZ(u8, action_str) catch {
+            const action_copy = alloc.dupeSentinel(u8, action_str, 0) catch {
                 alloc.free(trigger_z);
                 alloc.free(action_z);
                 continue;
@@ -515,7 +515,7 @@ pub const PreferencesWindow = extern struct {
         var len: usize = 0;
         const c_ptr = glib.Variant.getString(p, &len);
         const name = c_ptr[0..len];
-        const name_z = std.heap.c_allocator.dupeZ(u8, name) catch return;
+        const name_z = std.heap.c_allocator.dupeSentinel(u8, name, 0) catch return;
         defer std.heap.c_allocator.free(name_z);
 
         const ProfileEditor = @import("profile_editor.zig").ProfileEditor;
@@ -557,7 +557,7 @@ pub const PreferencesWindow = extern struct {
 
         for (profiles) |p| {
             const row = adw.ActionRow.new();
-            const name_z = alloc.dupeZ(u8, p.name) catch continue;
+            const name_z = alloc.dupeSentinel(u8, p.name, 0) catch continue;
             // Keep name_z alive for the row's lifetime by attaching it as
             // GObject data; freed in finalize handler.
             gobject.Object.setDataFull(
@@ -1136,17 +1136,18 @@ pub const PreferencesWindow = extern struct {
 
         // Dialog body: "Press a key combination…"
         var body_buf: [256]u8 = undefined;
-        const body_z = std.fmt.bufPrintZ(
+        const body_z = std.mem.printSentinel(
             &body_buf,
             "Press a key combination for: {s}",
             .{action_z},
+            0,
         ) catch return;
 
         const dlg = adw.AlertDialog.new("Edit Keybinding", body_z.ptr);
         dlg.addResponse("cancel", "_Cancel");
 
         // Duplicate action for the capture closure.
-        const action_dup = alloc.dupeZ(u8, std.mem.span(action_z)) catch return;
+        const action_dup = alloc.dupeSentinel(u8, std.mem.span(action_z), 0) catch return;
         gobject.Object.setDataFull(
             dlg.as(gobject.Object),
             "ptyxis-capture-action",
@@ -1380,7 +1381,7 @@ pub const PreferencesWindow = extern struct {
         try buildPaletteCSS(priv.palette_flowbox.as(gtk.Widget), palettes);
 
         var shown: usize = 0;
-        var featured_placed: std.StaticBitSet(featured_palette_ids.len) = .initEmpty();
+        var featured_placed: std.StaticBitSet(featured_palette_ids.len) = .empty;
         for (palettes, 0..) |p, idx| {
             if (!show_all) {
                 const fi = featuredPaletteIndex(p.id) orelse continue;
@@ -1413,7 +1414,7 @@ pub const PreferencesWindow = extern struct {
         );
 
         for (palettes, 0..) |p, idx| {
-            const v = osc_palette.variantFor(&p, Application.default().colorScheme());
+            const v = osc_palette.variantFor(&p, Application.default().currentColorScheme());
             const bg = v.background orelse palette_mod.RGB{ .r = 0x20, .g = 0x20, .b = 0x20 };
             const fg = v.foreground orelse palette_mod.RGB{ .r = 0xe0, .g = 0xe0, .b = 0xe0 };
             const muted = palette_mod.RGB{
@@ -1446,7 +1447,7 @@ pub const PreferencesWindow = extern struct {
             }
         }
 
-        const css_z = try alloc.dupeZ(u8, css.items);
+        const css_z = try alloc.dupeSentinel(u8, css.items, 0);
         defer alloc.free(css_z);
 
         // Reuse one display-wide provider. This used to add a fresh one on
@@ -1475,7 +1476,7 @@ pub const PreferencesWindow = extern struct {
     /// stylesheet installed by buildPaletteCSS provides the colors via
     /// the unique `pp-card-{idx}` class.
     pub fn makePaletteCard(p: palette_mod.Palette, idx: usize) ?*gtk.Button {
-        const v = osc_palette.variantFor(&p, Application.default().colorScheme());
+        const v = osc_palette.variantFor(&p, Application.default().currentColorScheme());
 
         // Outer vertical box: name (top), sample (middle), color strip (bottom).
         const box = gtk.Box.new(gtk.Orientation.vertical, 8);
@@ -1493,11 +1494,11 @@ pub const PreferencesWindow = extern struct {
         btn.as(gtk.Widget).addCssClass("flat");
         btn.as(gtk.Widget).addCssClass("ptyxis-pal-card");
         var class_buf: [32]u8 = undefined;
-        const cls_z = std.fmt.bufPrintZ(&class_buf, "pp-card-{d}", .{idx}) catch return null;
+        const cls_z = std.mem.printSentinel(&class_buf, "pp-card-{d}", .{idx}, 0) catch return null;
         btn.as(gtk.Widget).addCssClass(cls_z.ptr);
 
         // Name row.
-        const name_z = std.heap.c_allocator.dupeZ(u8, p.name) catch return null;
+        const name_z = std.heap.c_allocator.dupeSentinel(u8, p.name, 0) catch return null;
         defer std.heap.c_allocator.free(name_z);
         const name_label = gtk.Label.new(name_z.ptr);
         name_label.setXalign(0);
@@ -1527,7 +1528,7 @@ pub const PreferencesWindow = extern struct {
             dot.as(gtk.Widget).setHexpand(1);
             dot.as(gtk.Widget).addCssClass("pp-dot");
             var dbuf: [32]u8 = undefined;
-            const dot_cls = std.fmt.bufPrintZ(&dbuf, "pp-dot-{d}", .{ci}) catch continue;
+            const dot_cls = std.mem.printSentinel(&dbuf, "pp-dot-{d}", .{ci}, 0) catch continue;
             dot.as(gtk.Widget).addCssClass(dot_cls.ptr);
             strip.append(dot.as(gtk.Widget));
         }
@@ -1535,7 +1536,7 @@ pub const PreferencesWindow = extern struct {
 
         // Tooltip + id payload for the click handler.
         btn.as(gtk.Widget).setTooltipText(name_z.ptr);
-        const id_z = std.heap.c_allocator.dupeZ(u8, p.id) catch return null;
+        const id_z = std.heap.c_allocator.dupeSentinel(u8, p.id, 0) catch return null;
         gobject.Object.setData(btn.as(gobject.Object), "ptyxis-palette-id", @ptrCast(@constCast(id_z.ptr)));
 
         _ = gobject.signalConnectData(

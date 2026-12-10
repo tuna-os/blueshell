@@ -82,11 +82,11 @@ pub const Container = extern struct {
         errdefer self.unref();
 
         const priv = self.private();
-        priv.object_path = try alloc.dupeZ(u8, object_path);
-        priv.id = try alloc.dupeZ(u8, id);
-        priv.provider = try alloc.dupeZ(u8, provider);
-        priv.display_name = try alloc.dupeZ(u8, display_name);
-        priv.icon_name = try alloc.dupeZ(u8, icon_name);
+        priv.object_path = try alloc.dupeSentinel(u8, object_path, 0);
+        priv.id = try alloc.dupeSentinel(u8, id, 0);
+        priv.provider = try alloc.dupeSentinel(u8, provider, 0);
+        priv.display_name = try alloc.dupeSentinel(u8, display_name, 0);
+        priv.icon_name = try alloc.dupeSentinel(u8, icon_name, 0);
 
         return self;
     }

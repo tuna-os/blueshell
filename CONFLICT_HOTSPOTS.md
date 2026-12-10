@@ -214,7 +214,7 @@ new-tab async, this will need a signal handler on
 
 ---
 
-## `src/apprt/gtk/ui/1.5/window.blp` — MEDIUM risk
+## `src/apprt/gtk/ui/1.4/window.blp` — MEDIUM risk
 
 **What we changed:**
 
@@ -357,7 +357,7 @@ issue.
 
 ---
 
-## `src/apprt/gtk/class/tab.zig` + `src/apprt/gtk/ui/1.5/tab.blp` — MEDIUM risk
+## `src/apprt/gtk/class/tab.zig` + `src/apprt/gtk/ui/1.0/tab.blp` — MEDIUM risk
 
 **What we added:**
 
@@ -389,32 +389,27 @@ re-exports.
 
 ---
 
-## `src/build/docker/debian/Dockerfile` — LOW risk
+## `src/apprt/gtk/desktop_notifications.zig` — LOW risk
 
-**What we added:** Checksum verification of the downloaded Zig
-toolchain tarball (blueshell#41) — a per-architecture `sha256sum -c`
-against a pinned digest before extraction, replacing an unauthenticated
-`curl` + `tar`.
+**What we changed:** The fallback notification title is `Blueshell` (not
+`Ghostty`) and the icon is `org.tunaos.blueshell`. Upstream moved
+desktop notifications into this file in the 2026-12-04 sync; before that
+the same branding lived in `Surface.sendDesktopNotification`.
 
-**Why it can break:** Upstream bumping the pinned Zig version (via
-`build.zig.zon`'s `minimum_zig_version`) needs a matching digest update
-here, or the build fails closed on a checksum mismatch.
-
-**Resolution recipe:** Preserve the `case`/checksum block after the
-`ZIG_VERSION` extraction, keep `curl -fsSL` (fail-closed, silent) in
-place of upstream's bare `curl -L`, and update the `x86_64`/`aarch64`
-SHA-256 pins if upstream's Zig version changed.
+**Resolution recipe:** Take upstream's logic, then re-apply the two
+branding strings.
 
 ---
 
-## `src/build/docker/lib-c-docs/Dockerfile` — LOW risk
+## `.github/workflows/lib-docs.yml` + `.github/workflows/release-lib-vt.yml` — LOW risk
 
-**What we added:** Digest-pin the `archlinux:latest` base image
-(blueshell#28) — `archlinux` is a rolling release, so a mutable tag lets
-the same commit build a different image on every run.
+**What we changed:** Nothing; we deliberately do not carry these. They
+are upstream's libghostty-vt docs/release pipelines (Vercel, signing
+secrets) and do not apply to Blueshell. They first appeared in the
+2026-12-04 sync.
 
-**Resolution recipe:** Retain the `@sha256:...` digest pin on the
-`FROM --platform=linux/amd64 archlinux ...` line.
+**Resolution recipe:** On a merge or rebase they arrive as new files;
+drop them (`git rm`) and keep the budget entry deleting them.
 
 ---
 

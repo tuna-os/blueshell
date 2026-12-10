@@ -17,7 +17,7 @@ Never post account credentials or API keys in issues or pull requests.
 
 ## Quick start (Fedora / Silverblue)
 
-Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.16.x on PATH.
+Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.17.x on PATH.
 
 ```sh
 # One-time: create the build toolbox
@@ -26,9 +26,9 @@ toolbox enter finupdate
 sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel \
     meson gtk4-devel gobject-introspection-devel
 
-# Zig 0.16.x (run on the host — $HOME is shared)
-curl -L https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz | tar xJ -C ~/.local/
-ln -sf ~/.local/zig-x86_64-linux-0.16.0/zig ~/.local/bin/zig
+# Zig 0.17.x (run on the host — $HOME is shared)
+curl -L https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz | tar xJ -C ~/.local/
+ln -sf ~/.local/zig-x86_64-linux-0.17.0/zig ~/.local/bin/zig
 ```
 
 Build the GTK app:
@@ -51,7 +51,7 @@ For release builds add `-Doptimize=ReleaseFast`.
 For native builds outside of Fedora/Silverblue toolboxes:
 
 - Install the distribution-specific packages listed in [README.md](README.md#dependencies-by-distribution) (Ubuntu/Debian `apt`, Arch `pacman`, openSUSE `zypper`).
-- Ensure `blueprint-compiler` is version 0.16 or newer.
+- Ensure `blueprint-compiler` is version 0.20 or newer.
 - If your distribution does not package `gtk4-layer-shell`, build with `-fno-sys=gtk4-layer-shell` to compile the bundled version.
 - Build directly: `zig build -Dapp-runtime=gtk` (optionally `-fno-sys=gtk4-layer-shell`).
 
@@ -359,7 +359,7 @@ The following workflows are actively maintained and run in the `tuna-os/blueshel
 | **upstream-sync** | `upstream-sync.yml` | Cron (Mondays 09:00 UTC), dispatch | Rebase automation onto `ghostty-org/ghostty:main`. If clean rebase succeeds, opens a sync PR; if conflicts arise, files an issue with conflict hotspots and commit range. See [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md). |
 | **Actions Security** | `actions-security.yml` | PR, Push (`ptyxis-port`) | Verifies `.github/workflows/actions.lock` and runs zizmor over the workflows; both fail the run on a finding. |
 | **Clean Artifacts** | `clean-artifacts.yml` | Cron (Daily 00:00 UTC), dispatch | Prunes workflow run artifacts older than 1 week to conserve repository storage. |
-| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.16 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
+| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.20 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
 
 ### Inherited Upstream Workflows
 
@@ -396,7 +396,7 @@ These workflows are inherited from upstream Ghostty (`ghostty-org/ghostty`). Mos
    - Follow the principle of least privilege. Declare explicit top-level `permissions:` blocks in workflow files.
    - Workflows opening issues or PRs (like `upstream-sync.yml`) require `contents: write`, `pull-requests: write`, and `issues: write`.
 4. **Zig Versions**:
-   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.16.0`).
+   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.17.0`).
 
 ### Troubleshooting Common CI Failures
 
@@ -456,7 +456,7 @@ here:
 Building Ghostty from a Git checkout on Linux requires some additional
 dependencies:
 
-- `blueprint-compiler` (version 0.16.0 or newer)
+- `blueprint-compiler` (version 0.20.0 or newer)
 
 ### macOS
 

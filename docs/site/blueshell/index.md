@@ -17,7 +17,7 @@ Ghostty's config live — no config-file editing required (though it's
 still just `~/.config/ghostty/config` underneath, and always editable).
 
 ![GNOME 47+](https://img.shields.io/badge/GNOME-47%2B-blue)
-![Zig](https://img.shields.io/badge/Zig-0.15-f7a41d)
+![Zig](https://img.shields.io/badge/Zig-0.17-f7a41d)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
 
 ## Features
@@ -70,7 +70,7 @@ flatpak-builder --install --user build-dir flatpak/org.tunaos.blueshell.yml
 
 ### Option B: Native Zig build
 
-Requires Zig 0.15.x and the GTK4/libadwaita stack (blueprint-compiler ≥ 0.16):
+Requires Zig 0.17.x and the GTK4/libadwaita stack (blueprint-compiler ≥ 0.20):
 
 ```bash
 # Fedora 43+ (host or toolbox):
