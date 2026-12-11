@@ -75,6 +75,8 @@ workflows:
         - 'namespacelabs/nscloud-setup-buildx-action@v0.0.23'
         - 'namespacelabs/nscloud-setup@v0.0.12'
         - 'nttld/setup-ndk@v1.6.0'
+    '.github/workflows/unreleased-fixes.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/update-colorschemes.yml':
         - 'actions/checkout@v7.0.1'
         - 'cachix/cachix-action@v17'
