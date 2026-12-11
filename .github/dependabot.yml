@@ -1,10 +1,21 @@
 version: 2
 updates:
-  # Maintain dependencies for GitHub Actions
+  # Maintain dependencies for GitHub Actions.
+  # CI load (2026-12-11): the org shares one pool of 60 hosted-runner jobs and
+  # was pinned at the cap, so this runs weekly at the quietest slot (Sunday
+  # 07:00 UTC) with one grouped pull request instead of daily ones. Security
+  # updates are not affected.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      # Check for updates to GitHub Actions every weekday
-      interval: "daily"
+      interval: "weekly"
+      day: "sunday"
+      time: "07:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 3
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     cooldown:
       default-days: 7
