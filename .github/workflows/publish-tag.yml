@@ -1,3 +1,6 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell releases via
+# publish-flatpak.yml and lacks upstream's Namespace runners and R2 secrets.
 on:
   workflow_dispatch:
     inputs:

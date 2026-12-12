@@ -1,3 +1,6 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Colorscheme bumps arrive via
+# upstream-sync, and this workflow requires Namespace runners, Cachix, and R2 secrets.
 name: Update iTerm2 colorschemes
 on:
   schedule:

@@ -1,3 +1,7 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell builds Flatpaks via
+# ghostty-ptyxis.yml and publish-flatpak.yml (this workflow requires upstream
+# Namespace runners and build-dist artifacts).
 on:
   workflow_dispatch:
     inputs:

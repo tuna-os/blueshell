@@ -533,11 +533,13 @@ artifact cleanup action can run.
 ## `.github/workflows/flatpak.yml` + `.github/workflows/publish-tag.yml` + `.github/workflows/snap.yml` — LOW risk
 
 **What we changed:** Added a top-level `permissions: contents: read` block
-(#163). The same block was added to most other inherited workflows listed
-here.
+(#163), guarded jobs to `github.repository == 'ghostty-org/ghostty'` (#242),
+and added top-of-file comments explaining why each workflow is kept guarded for
+clean `upstream-sync` rebases (#297).
 
-**Resolution recipe:** Keep the top-level read-only `permissions` block when
-taking upstream changes to these workflows.
+**Resolution recipe:** Keep the top-level read-only `permissions` block,
+`github.repository == 'ghostty-org/ghostty'` job guards, and explanatory header
+comments when taking upstream changes to these workflows.
 
 ---
 
@@ -545,18 +547,24 @@ taking upstream changes to these workflows.
 
 **What we changed:** Switched `runs-on` from upstream's custom
 `namespace-profile-ghostty-sm` to standard GitHub-hosted `ubuntu-latest`, added
-`timeout-minutes: 10`, and added PR concurrency group.
+`timeout-minutes: 10`, added a PR concurrency group, disabled the
+`pull_request_target` trigger (which fails at startup here), and guarded
+`update-milestone` to `github.repository == 'ghostty-org/ghostty'` with an
+explanatory comment (#297).
 
-**Resolution recipe:** Retain `runs-on: ubuntu-latest`, timeout, and
-concurrency settings.
+**Resolution recipe:** Retain `runs-on: ubuntu-latest`, timeout, concurrency
+settings, disabled `pull_request_target`, and the `ghostty-org/ghostty` guard.
 
 ---
 
 ## `.github/workflows/nix.yml` + `.github/workflows/update-colorschemes.yml` — LOW risk
 
-**What we changed:** Updated `cachix/install-nix-action` to v31.11.3.
+**What we changed:** Updated `cachix/install-nix-action` pins, guarded all jobs
+to `github.repository == 'ghostty-org/ghostty'` (#242), and added top-of-file
+explanatory comments (#297).
 
-**Resolution recipe:** Keep compatible action pin.
+**Resolution recipe:** Keep compatible action pins, `ghostty-org/ghostty`
+guards, and explanatory header comments.
 
 ---
 
@@ -564,19 +572,23 @@ concurrency settings.
 
 **What we changed:** Removed the tag push trigger so upstream's macOS signing
 pipeline (Sparkle, notarization, Sentry, R2) does not run on Blueshell releases
-(which ship via `publish-flatpak.yml`), and updated `cachix/install-nix-action`.
+(which ship via `publish-flatpak.yml`), updated `cachix/install-nix-action`,
+and guarded all jobs to `github.repository == 'ghostty-org/ghostty'` with an
+explanatory comment (#244, #297).
 
-**Resolution recipe:** Keep tag trigger commented out on upstream macOS release
-flow.
+**Resolution recipe:** Keep tag trigger commented out, `ghostty-org/ghostty`
+job guards, and explanatory comment on upstream macOS release flow.
 
 ---
 
 ## `.github/workflows/release-tip.yml` — LOW risk
 
-**What we changed:** Updated `cachix/install-nix-action` to v31.11.3 and
-maintained rolling release packaging for Blueshell.
+**What we changed:** Updated `cachix/install-nix-action` pins and guarded all
+jobs to `github.repository == 'ghostty-org/ghostty'` with an explanatory header
+comment (#244, #297).
 
-**Resolution recipe:** Retain updated action pins.
+**Resolution recipe:** Retain updated action pins, `ghostty-org/ghostty`
+guards, and explanatory header comment.
 
 ---
 
@@ -584,13 +596,16 @@ maintained rolling release packaging for Blueshell.
 
 **What we changed:** Switched runners from custom Namespace profiles to
 standard GitHub-hosted `ubuntu-latest`, updated `cachix/install-nix-action` pins,
-and bypassed macOS signing and upstream secret-dependent jobs.
+and guarded all jobs — including `required` — to
+`github.repository == 'ghostty-org/ghostty'` with an explanatory header
+comment (#244, #297).
 
 **Why it can break:** Upstream frequently updates `test.yml` test matrices,
 dependencies, or runner configurations.
 
-**Resolution recipe:** Retain standard runner (`ubuntu-latest`) assignments and
-action versions.
+**Resolution recipe:** Retain standard runner (`ubuntu-latest`) assignments,
+action versions, `ghostty-org/ghostty` job guards (including `required`), and
+explanatory comments.
 
 ---
 
