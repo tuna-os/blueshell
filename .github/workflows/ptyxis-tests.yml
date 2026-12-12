@@ -100,6 +100,12 @@ jobs:
           git fetch --quiet --unshallow --filter=blob:none origin
           bash scripts/check-conflict-hotspots.sh
 
+      - name: Test release provenance derivation and gate
+        # ROADMAP Gate 2: release notes must name the upstream Ghostty
+        # commit the build is rebased on. The test builds a local rebase
+        # fixture, so it needs no network and runs on every PR.
+        run: python3 -m unittest discover -s .github/scripts/tests -p test_release_provenance.py -v
+
       - name: Cache zig packages
         uses: actions/cache@v6.1.0
         with:

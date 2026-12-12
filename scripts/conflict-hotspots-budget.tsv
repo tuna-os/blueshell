@@ -23,10 +23,10 @@
 28	.github/workflows/vouch-manage-by-issue.yml
 26	.github/workflows/vouch-sync-codeowners.yml
 4	.gitignore
-8	AGENTS.md
+35	AGENTS.md
 237	CONTRIBUTING.md
-414	HACKING.md
-480	README.md
+415	HACKING.md
+495	README.md
 8	build.zig.zon
 5	flatpak/com.mitchellh.ghostty-debug.yml
 58	flatpak/com.mitchellh.ghostty.yml

@@ -32,14 +32,73 @@ env:
   # ghcr.io/<owner>/blueshell — tuna-os after the transfer, the fork
   # owner before it (GITHUB_TOKEN can only write its own namespace).
   IMAGE: ghcr.io/${{ github.repository_owner }}/blueshell
+  # Every release path derives its upstream provenance from the tree; the
+  # scripts carry the only implementation (ROADMAP Gate 2).
+  PROVENANCE_SCRIPT: .github/scripts/release-provenance.py
+  PROVENANCE_TEST: .github/scripts/tests/test_release_provenance.py
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  provenance:
+    name: Derive upstream provenance
+    # No artifact, no build, and no release proceeds unless this names the
+    # upstream Ghostty commit the build is rebased on.
+    if: github.repository == 'tuna-os/blueshell' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      upstream_base: ${{ steps.derive.outputs.upstream_base }}
+      fork_commit: ${{ steps.derive.outputs.fork_commit }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # The merge-base needs the commit graph; a depth-1 checkout has
+          # neither the upstream base nor the fork history. Blobs are skipped
+          # because derivation only reads commits.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Unit test the provenance derivation and release gate
+        run: python3 -m unittest discover -s "$(dirname "$PROVENANCE_TEST")" -p "$(basename "$PROVENANCE_TEST")" -v
+
+      - name: Derive upstream Ghostty provenance from the tree
+        id: derive
+        run: |
+          set -euo pipefail
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream derive | tee provenance.json
+          {
+            echo "upstream_base=$(python3 -c 'import json; print(json.load(open("provenance.json"))["upstream_base"])')"
+            echo "fork_commit=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes with provenance
+        # Notes and sidecar come from the same derivation, so a release can
+        # never carry two different "upstream bases".
+        run: |
+          python3 "$PROVENANCE_SCRIPT" --from-json provenance.json append \
+            --notes-file release-notes.md
+          cat release-notes.md
+
+      - name: Verify the generated notes against this tree
+        run: python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify --notes-file release-notes.md
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-provenance
+          path: |
+            provenance.json
+            release-notes.md
+          retention-days: 7
+
   build-oci:
     name: Build OCI — ${{ matrix.arch }}
+    needs: provenance
     # Push-triggered publishes only from the tuna-os org repo; manual
     # dispatch works from anywhere (pre-transfer publishing pushes the
     # image to the dispatching owner's ghcr namespace instead).
@@ -111,7 +170,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: build-oci
+    needs: [provenance, build-oci]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -120,6 +179,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -132,6 +193,22 @@ jobs:
         with:
           name: blueshell-aarch64-oci
           path: blueshell-aarch64.oci
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-provenance
+          path: release-provenance
+
+      - name: Gate on the release notes' upstream provenance
+        # Re-derive the upstream base from this exact checkout before any
+        # image or release moves. This is the check that makes a release
+        # fail when the provenance field is missing or names the wrong base.
+        run: |
+          set -euo pipefail
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify \
+            --notes-file release-provenance/release-notes.md
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify-json \
+            --provenance-file release-provenance/provenance.json
 
       - name: Push OCI to GHCR
         env:
@@ -147,12 +224,18 @@ jobs:
 
   release-bundles:
     name: Attach bundles to release
-    needs: publish
+    needs: [provenance, publish]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+
       - uses: actions/download-artifact@v8.0.2
         with:
           pattern: "*-bundle"
@@ -161,16 +244,53 @@ jobs:
         with:
           pattern: "*-tarball"
           merge-multiple: true
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-provenance
+          path: release-provenance
+      - name: Verify provenance and stamp release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify \
+            --notes-file release-provenance/release-notes.md
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify-json \
+            --provenance-file release-provenance/provenance.json
+          # Keep a maintainer's hand-written notes, but never replace them
+          # with an empty body because the release or API was unavailable.
+          if ! gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" \
+            --json body --jq .body > existing-body.md; then
+            echo "::warning::could not read existing release notes for ${GITHUB_REF_NAME}; starting from the generated section"
+            : > existing-body.md
+          fi
+          cp existing-body.md release-body.md
+          python3 "$PROVENANCE_SCRIPT" \
+            --from-json release-provenance/provenance.json append \
+            --notes-file release-body.md
+          cp release-provenance/provenance.json "blueshell-${GITHUB_REF_NAME}-provenance.json"
       - name: Upload to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" *.flatpak *.tar.gz --clobber \
-            --repo "${GITHUB_REPOSITORY}"
+          set -euo pipefail
+          # A tag may arrive before its release is created (the workflow's
+          # only tag trigger). Create it with derived notes rather than
+          # publishing assets without provenance.
+          if gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" \
+              --notes-file release-body.md
+          else
+            gh release create "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "BlueShell ${GITHUB_REF_NAME}" \
+              --notes-file release-body.md
+          fi
+          gh release upload "${GITHUB_REF_NAME}" ./*.flatpak ./*.tar.gz ./*-provenance.json \
+            --clobber --repo "${GITHUB_REPOSITORY}"
 
   release-tip:
     name: Refresh the rolling tip release
-    needs: publish
+    needs: [provenance, publish]
     # Every ptyxis-port build becomes a downloadable release. Upstream's
     # release-tip.yml is gated to ghostty-org and never runs here, so
     # without this the repo has no releases at all and the only download
@@ -181,6 +301,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7.0.1  # zizmor: ignore[artipacked] a later step pushes the tip tag with these credentials
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -190,6 +313,10 @@ jobs:
         with:
           pattern: "*-tarball"
           merge-multiple: true
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-provenance
+          path: release-provenance
 
       - name: Publish the bundles as the `tip` prerelease
         env:
@@ -197,12 +324,21 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Re-derive and re-verify before moving the rolling release: the
+          # notes and sidecar must name this build's upstream base, not a
+          # value carried over from another run.
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify \
+            --notes-file release-provenance/release-notes.md
+          python3 "$PROVENANCE_SCRIPT" --fetch-upstream verify-json \
+            --provenance-file release-provenance/provenance.json
+
           # `tip` is a rolling pointer at the newest ptyxis-port build, so
           # the download URLs stay stable while the contents move forward.
           git tag -f tip "$GITHUB_SHA"
           git push -f origin tip
 
-          notes="Rolling build of \`ptyxis-port\` at \`${GITHUB_SHA:0:7}\`.
+          cat > tip-notes.md <<EOF
+          Rolling build of \`ptyxis-port\` at \`${GITHUB_SHA:0:7}\`.
 
           Install the Flatpak bundle for your architecture, or unpack the
           matching tarball (the same /app tree FlatPark repackages):
@@ -220,16 +356,20 @@ jobs:
           flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
           flatpak install flatpark org.tunaos.blueshell
           \`\`\`
-          "
+          EOF
+          python3 "$PROVENANCE_SCRIPT" \
+            --from-json release-provenance/provenance.json append \
+            --notes-file tip-notes.md
 
           if gh release view tip --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit tip --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --notes "$notes" --prerelease
+              --target "$GITHUB_SHA" --notes-file tip-notes.md --prerelease
           else
             gh release create tip --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --title "Tip (rolling)" \
-              --notes "$notes" --prerelease
+              --notes-file tip-notes.md --prerelease
           fi
 
-          gh release upload tip ./*.flatpak ./*.tar.gz --clobber \
+          cp release-provenance/provenance.json blueshell-tip-provenance.json
+          gh release upload tip ./*.flatpak ./*.tar.gz ./*-provenance.json --clobber \
             --repo "$GITHUB_REPOSITORY"
