@@ -149,6 +149,12 @@ pub fn main(init: std.process.Init) !void {
 /// specified by `icon_sizes` in `images/icons/`. They are asserted to exist
 /// by trying to access the file.
 fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
+    // Ghostty's artwork is not licensed to Blueshell, so it stays embedded
+    // under the upstream icon name rather than Blueshell's application id.
+    // Blueshell's own icon (org.tunaos.blueshell) comes from the installed
+    // icon theme.
+    const icon_name = "com.mitchellh.ghostty";
+
     try writer.print(
         \\  <gresource prefix="{s}/icons">
         \\
@@ -165,7 +171,7 @@ fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
                 \\    <file alias="{s}/apps/{s}.png">{s}</file>
                 \\
             ,
-                .{ alias, build_info.base_application_id, source },
+                .{ alias, icon_name, source },
             );
         }
 
@@ -178,7 +184,7 @@ fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
                 \\    <file alias="{s}/apps/{s}.png">{s}</file>
                 \\
             ,
-                .{ alias, build_info.base_application_id, source },
+                .{ alias, icon_name, source },
             );
         }
     }

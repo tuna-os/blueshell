@@ -704,3 +704,41 @@ remembers the old rule needs to be told it changed.
 If upstream-sync produces conflicts in any of those, something is
 wrong — either an accidental edit, or upstream refactored a callee we
 depend on. Investigate before resolving.
+
+---
+
+## `src/apprt/gtk/build/info.zig` + `src/build/GhosttyResources.zig` + `src/apprt/gtk/ipc/new_tab.zig` + `src/apprt/gtk/ipc/new_window.zig` + `src/apprt/gtk/ipc/toggle_quick_terminal.zig` + `src/cli/new_tab.zig` + `src/cli/new_window.zig` — LOW risk
+
+**What we changed:** the GTK application id, D-Bus object path and the
+generated desktop, D-Bus, systemd and metainfo names are
+`org.tunaos.blueshell` (`/org/tunaos/blueshell`) instead of
+`com.mitchellh.ghostty`. `src/apprt/gtk/build/info.zig` holds the ids,
+`src/build/GhosttyResources.zig` derives `app_id` from the same name,
+and the `ipc/*` and `cli/new_*.zig` doc comments show the new names.
+`gresource.zig` keeps Ghostty's artwork under the upstream icon name
+(not licensed to Blueshell); `window.zig`'s About dialog names Blueshell.
+`flatpak/com.mitchellh.ghostty-debug.yml` takes app id
+`org.tunaos.blueshell-debug` and drops `rename-icon`.
+
+**Why it can break:** upstream edits those lines or adds another use of
+the id.
+
+**Resolution recipe:** keep the Blueshell id in `info.zig` and
+`GhosttyResources.zig`; take upstream's other changes. Grep for
+`com.mitchellh.ghostty` afterwards: only the embedded icon name, the
+bundle id, the i18n domain and the stock-Ghostty manifests should match.
+
+---
+
+## `nix/tests.nix` — LOW risk
+
+**What we changed:** the NixOS VM tests name the debug build by its
+Blueshell id: the `app-org.tunaos.blueshell-debug.service` user unit and
+the `org.tunaos.blueshell-debug` window class replace the
+`com.mitchellh.ghostty-debug` names (7 lines changed, 14 added+deleted).
+
+**Why it can break:** upstream edits the same test lines or adds a
+test that names the application id.
+
+**Resolution recipe:** keep the Blueshell id; take upstream's other
+changes. Grep `nix/tests.nix` for `com.mitchellh.ghostty` afterwards.
