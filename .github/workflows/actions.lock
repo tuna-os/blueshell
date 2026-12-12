@@ -86,6 +86,10 @@ workflows:
         - 'ryand56/r2-upload-action@v1.5'
     '.github/workflows/upstream-sync.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/upstream-tests.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'mlugg/setup-zig@v2.2.1'
     '.github/workflows/vouch-check-issue.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
