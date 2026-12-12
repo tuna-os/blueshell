@@ -25,7 +25,7 @@
 4	.gitignore
 8	AGENTS.md
 237	CONTRIBUTING.md
-414	HACKING.md
+415	HACKING.md
 480	README.md
 8	build.zig.zon
 5	flatpak/com.mitchellh.ghostty-debug.yml

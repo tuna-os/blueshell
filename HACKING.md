@@ -361,6 +361,7 @@ The following workflows are actively maintained and run in the `tuna-os/blueshel
 | **Clean Artifacts** | `clean-artifacts.yml` | Cron (Daily 00:00 UTC), dispatch | Prunes workflow run artifacts older than 1 week to conserve repository storage. |
 | **Unreleased fixes** | `unreleased-fixes.yml` | Cron (Daily 06:37 UTC), dispatch | Fails when a security fix has been on `ptyxis-port` for more than 7 days and no release tag carries it: `v*` for Blueshell, `ghostty-*` for stock Ghostty. Reads commit titles and tags only; it releases nothing. |
 | **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.16 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
+| **upstream-tests** | `upstream-tests.yml` | PR (`upstream-sync/*` or `upstream-sync` label), Cron (Mondays 12:00 UTC), dispatch | Runs the feasible Linux/GTK subset of upstream `test.yml` on GitHub-hosted Ubuntu runners (`test-core`, `test-gtk` X11/Wayland matrix, `build-linux-arm64`, and `test-lib-vt` including CMake, pkg-config, `distcheck`, `pkg/wuffs`, fuzzer build, `zig fmt --check .`, and report-only `esctest`). |
 
 ### Inherited Upstream Workflows
 

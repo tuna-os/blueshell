@@ -1,0 +1,423 @@
+name: upstream-tests
+
+# Fork-owned workflow that runs the feasible Linux/GTK subset of upstream's
+# `.github/workflows/test.yml` on GitHub-hosted Ubuntu runners.
+#
+# Inherited `test.yml` stays guarded to `ghostty-org/ghostty` (to avoid rebase
+# conflicts and proprietary `namespace-profile-*` runners). This workflow
+# detects silent behavioural drift in upstream code during sync PRs and weekly
+# checks without flooding ordinary PRs.
+#
+# See ROADMAP.md (Gate 1: "Drift is detected, not just conflicted") and
+# issue #295 for the full upstream job inventory and blockers.
+
+on:
+  pull_request:
+    branches: [ptyxis-port]
+  schedule:
+    # Mondays 12:00 UTC (runs after weekly upstream-sync at 09:00 UTC)
+    - cron: "0 12 * * 1"
+  workflow_dispatch: {}
+
+concurrency:
+  group: upstream-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-core:
+    name: Upstream core & build variants
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install GTK/libadwaita & docs toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
+            libxml2-utils python3-gi pandoc
+
+      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+        run: |
+          git init "$HOME/blueprint-compiler"
+          cd "$HOME/blueprint-compiler"
+          git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
+          fetched=0
+          for attempt in 1 2 3 4; do
+            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+              fetched=1
+              break
+            fi
+            echo "fetch attempt $attempt failed; retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          [ "$fetched" = 1 ] || exit 1
+          git checkout FETCH_HEAD
+          mkdir -p "$HOME/.local/bin"
+          cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
+          #!/bin/sh
+          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
+          EOF
+          chmod +x "$HOME/.local/bin/blueprint-compiler"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -fno-sys=gtk4-layer-shell; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
+      # Upstream `test`: runtime-less core tests.
+      - name: Test core (app-runtime=none)
+        run: zig build -Dapp-runtime=none test
+
+      # Upstream `build-linux-libghostty`: library-only build.
+      - name: Build libghostty (app-runtime=none)
+        run: zig build -Dapp-runtime=none
+
+      # Upstream `test`: GTK build with docs and webdata emission.
+      - name: Build GTK with docs & webdata
+        run: zig build -Dapp-runtime=gtk -Demit-docs -Demit-webdata -fno-sys=gtk4-layer-shell
+
+      # Upstream `build-flatpak`: -Dflatpak build option.
+      - name: Build -Dflatpak
+        run: zig build -Dflatpak -fno-sys=gtk4-layer-shell
+
+      # Upstream `test-i18n`: non-gettext build path (i18n=true is default).
+      - name: Build -Di18n=false
+        run: zig build -Di18n=false -fno-sys=gtk4-layer-shell
+
+      # Upstream `test-sentry-linux`: Breakpad/Sentry build (sentry=false is default).
+      - name: Build -Dsentry=true
+        run: zig build -Dsentry=true -fno-sys=gtk4-layer-shell
+
+      # Upstream `test-simd`: non-SIMD test path (simd=true is covered by zig-test).
+      - name: Test -Dsimd=false
+        run: zig build test -Dsimd=false -fno-sys=gtk4-layer-shell
+
+  test-gtk:
+    name: Upstream GTK (x11=${{ matrix.x11 }}, wayland=${{ matrix.wayland }})
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    strategy:
+      fail-fast: false
+      matrix:
+        x11: ["true", "false"]
+        wayland: ["true", "false"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install GTK/libadwaita toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
+            libxml2-utils python3-gi
+
+      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+        run: |
+          git init "$HOME/blueprint-compiler"
+          cd "$HOME/blueprint-compiler"
+          git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
+          fetched=0
+          for attempt in 1 2 3 4; do
+            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+              fetched=1
+              break
+            fi
+            echo "fetch attempt $attempt failed; retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          [ "$fetched" = 1 ] || exit 1
+          git checkout FETCH_HEAD
+          mkdir -p "$HOME/.local/bin"
+          cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
+          #!/bin/sh
+          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
+          EOF
+          chmod +x "$HOME/.local/bin/blueprint-compiler"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -fno-sys=gtk4-layer-shell; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
+      - name: Test GTK matrix cell
+        env:
+          GTK_X11: ${{ matrix.x11 }}
+          GTK_WAYLAND: ${{ matrix.wayland }}
+        run: |
+          zig build -fno-sys=gtk4-layer-shell \
+            -Dapp-runtime=gtk \
+            -Dgtk-x11="$GTK_X11" \
+            -Dgtk-wayland="$GTK_WAYLAND" \
+            test
+
+      - name: Build GTK matrix cell
+        env:
+          GTK_X11: ${{ matrix.x11 }}
+          GTK_WAYLAND: ${{ matrix.wayland }}
+        run: |
+          zig build -fno-sys=gtk4-layer-shell \
+            -Dapp-runtime=gtk \
+            -Dgtk-x11="$GTK_X11" \
+            -Dgtk-wayland="$GTK_WAYLAND"
+
+  build-linux-arm64:
+    name: Upstream Linux/GTK build (aarch64)
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install GTK/libadwaita toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
+            libxml2-utils python3-gi
+
+      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+        run: |
+          git init "$HOME/blueprint-compiler"
+          cd "$HOME/blueprint-compiler"
+          git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
+          fetched=0
+          for attempt in 1 2 3 4; do
+            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+              fetched=1
+              break
+            fi
+            echo "fetch attempt $attempt failed; retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          [ "$fetched" = 1 ] || exit 1
+          git checkout FETCH_HEAD
+          mkdir -p "$HOME/.local/bin"
+          cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
+          #!/bin/sh
+          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
+          EOF
+          chmod +x "$HOME/.local/bin/blueprint-compiler"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-arm64-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -fno-sys=gtk4-layer-shell; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
+      - name: Build Linux/GTK (aarch64)
+        run: zig build -fno-sys=gtk4-layer-shell
+
+  test-lib-vt:
+    name: Upstream libghostty-vt, CMake, wuffs, fuzzer & zig-fmt
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config build-essential cmake python3-jsonschema afl++ llvm
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -Demit-lib-vt; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
+      # Upstream `zig-fmt`: full-tree format check.
+      - name: zig fmt check
+        run: zig fmt --check .
+
+      # Upstream `test-lib-vt`: unit tests and ABI schema check.
+      - name: Test libghostty-vt & ABI schema
+        run: |
+          zig build test-lib-vt -Demit-lib-vt
+          zig build test-lib-vt-schema -Demit-lib-vt
+
+      # Upstream `test-lib-vt-pkgconfig` (vendored simdutf path; Ubuntu 24.04 lacks libsimdutf-dev).
+      - name: Verify libghostty-vt pkg-config & C linkage
+        run: |
+          zig build -Demit-lib-vt
+          export PKG_CONFIG_PATH="$PWD/zig-out/share/pkgconfig"
+          pkg-config --validate libghostty-vt
+          ! pkg-config --libs --static libghostty-vt | grep -qE -- '-lc\+\+|-lc\+\+abi'
+          ldd zig-out/lib/libghostty-vt.so.0.1.0
+          ! ldd zig-out/lib/libghostty-vt.so.0.1.0 2>/dev/null | grep -qE 'libc\+\+|libc\+\+abi'
+          nm -g zig-out/lib/libghostty-vt.a | grep -q ' T .*simdutf'
+          nm -g zig-out/lib/libghostty-vt.a | grep -q ' T .*3hwy'
+          cat > /tmp/test_libghostty_vt.c << 'TESTEOF'
+          #include <ghostty/vt.h>
+          #include <stdio.h>
+          int main(void) {
+              bool simd = false;
+              GhosttyResult r = ghostty_build_info(GHOSTTY_BUILD_INFO_SIMD, &simd);
+              if (r != GHOSTTY_SUCCESS) return 1;
+              printf("SIMD: %s\n", simd ? "yes" : "no");
+              return 0;
+          }
+          TESTEOF
+          cc -o /tmp/test_shared /tmp/test_libghostty_vt.c \
+            $(pkg-config --cflags --libs libghostty-vt) \
+            -Wl,-rpath,"$PWD/zig-out/lib"
+          /tmp/test_shared
+          cc -o /tmp/test_static /tmp/test_libghostty_vt.c \
+            $(pkg-config --cflags libghostty-vt) \
+            "$PWD/zig-out/lib/libghostty-vt.a" \
+            $(pkg-config --libs-only-l --static libghostty-vt | sed 's/-lghostty-vt//')
+          /tmp/test_static
+          ! ldd /tmp/test_static 2>/dev/null | grep -qE 'libghostty-vt|libc\+\+|libc\+\+abi'
+
+      # Upstream `build-cmake`.
+      - name: Build CMake wrapper
+        run: |
+          cmake -B build-cmake
+          cmake --build build-cmake
+          test -f zig-out/lib/libghostty-vt.so.0.1.0
+          test -d zig-out/include/ghostty
+          rm -rf build-cmake
+
+      # Upstream `build-dist-lib-vt`.
+      - name: Build and verify libghostty-vt source tarball
+        run: |
+          rm -rf zig-out/dist
+          zig build distcheck -Demit-lib-vt=true
+          tarball=$(ls zig-out/dist/*.tar.gz)
+          size=$(stat --format=%s "$tarball")
+          max=$((5 * 1024 * 1024))
+          echo "Tarball size: $size bytes (max: $max)"
+          [ "$size" -le "$max" ]
+
+      # Upstream `test-pkg-linux` (pkg/wuffs).
+      - name: Test pkg/wuffs
+        working-directory: pkg/wuffs
+        run: |
+          fetched=0
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all; then
+              fetched=1
+              break
+            fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          [ "$fetched" = 1 ] || exit 1
+          zig build test
+
+      # Upstream `test-fuzz-libghostty`.
+      - name: Build fuzzer harness
+        working-directory: test/fuzz-libghostty
+        run: |
+          afl-cc --version
+          zig build
+
+      # Upstream `test-esctest` (report-only, mirrors continue-on-error in upstream test.yml).
+      - name: Run esctest (report-only)
+        continue-on-error: true
+        working-directory: test/esctest
+        run: |
+          fetched=0
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all; then
+              fetched=1
+              break
+            fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          [ "$fetched" = 1 ] || exit 1
+          zig build run > /tmp/esctest.log || true
+          {
+            echo '## esctest'
+            echo
+            grep 'tests passed' /tmp/esctest.log || echo 'esctest wrote no summary.'
+          } >> "$GITHUB_STEP_SUMMARY"
