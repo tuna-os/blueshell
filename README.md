@@ -56,6 +56,13 @@ from FlatPark with `flatpak install --reinstall flatpark org.tunaos.blueshell`.
 The app is listed on [tunaos.org](https://tunaos.org/) alongside the other
 TunaOS apps.
 
+### Which upstream fixes does this build have?
+
+Blueshell is a rebase-based fork, so the release notes are the answer. The
+**Build provenance** section of a release records the upstream Ghostty base
+commit, the fork commit, and the fork branch. It is generated from the build's
+git tree and verified by the release workflow, not typed by hand.
+
 ### Flatpak bundle — direct download
 
 The same builds are attached to the rolling
@@ -74,6 +81,15 @@ flatpak install --user --reinstall blueshell-aarch64.flatpak
 
 Bundles installed this way don't auto-update — re-run the commands, or use the
 remote above.
+
+Every release's notes name the exact upstream Ghostty commit the build is
+rebased on, so you can see which upstream fixes it contains:
+
+- [`tip`](https://github.com/tuna-os/blueshell/releases/tag/tip) (rolling) and
+  each [`v*` release](https://github.com/tuna-os/blueshell/releases) have a
+  **Build provenance** section and a `blueshell-*-provenance.json` asset.
+- The upstream base links to the upstream commits that have landed since it.
+  [`ROADMAP.md`](ROADMAP.md) Gate 2 explains the release contract.
 
 ### Flatpak — build from source
 

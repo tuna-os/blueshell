@@ -444,12 +444,16 @@ upstream's `-dev` version, or the next tagged Flatpak build aborts.
 **What we changed:** In "Issue and PR Guidelines", adjusted agent guidance
 to allow issues and PRs in `tuna-os/blueshell` (including upstream-sync PRs
 against `ptyxis-port`), while explicitly reminding agents never to open issues
-or PRs against upstream `ghostty-org/ghostty`.
+or PRs against upstream `ghostty-org/ghostty`. Appended a
+`## Working alongside Hive` section at the end of the file, telling agents
+that are not Hive how to work beside the Hive pipeline (#298).
 
-**Why it can break:** Upstream updates agent instructions or formatting.
+**Why it can break:** Upstream updates agent instructions or formatting, or
+appends its own section at the end of the file.
 
 **Resolution recipe:** Retain Blueshell's repository-specific PR rules under
-`## Issue and PR Guidelines`.
+`## Issue and PR Guidelines`, and keep `## Working alongside Hive` as the last
+section, after any section upstream adds.
 
 ---
 
@@ -485,7 +489,9 @@ notes at the top; incorporate any upstream build system updates below.
 
 **What we changed:** Complete rebranding from Ghostty to Blueshell: title,
 description, screenshots, container integration features, Flatpak installation
-commands from the TunaOS repository, and development instructions.
+commands from the TunaOS repository, and development instructions. Also a
+"Which upstream fixes does this build have?" pointer to the release provenance
+section and the roadmap's release contract (blueshell#296).
 
 **Why it can break:** Upstream rewrites README badges, download links, or
 feature matrices.
