@@ -1,3 +1,6 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell ships Flatpak builds, not
+# Snap packages, and lacks upstream's Namespace runners and build-dist artifacts.
 on:
   workflow_dispatch:
     inputs:

@@ -1,3 +1,6 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell ships Flatpak builds, not
+# Nix packages, and lacks upstream's Namespace runners and CACHIX_AUTH_TOKEN.
 on: [push, pull_request]
 name: Nix
 

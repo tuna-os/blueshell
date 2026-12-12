@@ -1,3 +1,6 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell runs ptyxis-tests.yml and
+# zig-test.yml; this suite requires upstream's Namespace runners and macOS/Windows targets.
 on:
   push: {}
   pull_request: {}
@@ -86,7 +89,9 @@ jobs:
 
   required:
     name: "Required Checks: Test"
-    if: always()
+    # Guarded to upstream alongside the test jobs so forks do not report a
+    # vacuous green check when all 51 upstream build/test jobs are skipped.
+    if: github.repository == 'ghostty-org/ghostty' && always()
     runs-on: ubuntu-latest
     needs:
       - skip

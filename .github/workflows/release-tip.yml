@@ -1,3 +1,7 @@
+# Kept guarded to ghostty-org/ghostty instead of deleted so weekly upstream-sync
+# rebases stay clean (CONFLICT_HOTSPOTS.md). Blueshell publishes rolling tip
+# builds via publish-flatpak.yml and lacks upstream's Namespace runners, macOS
+# signing, Sentry, and R2 secrets.
 on:
   workflow_run:  # zizmor: ignore[dangerous-triggers] upstream Ghostty release job gated to ghostty-org; it builds the default branch, not PR code
     workflows: [Test]

@@ -75,7 +75,7 @@ without the other publishes drift.
 | The branch is protected | Required checks on `ptyxis-port` — its ruleset blocks deletion and force-push but requires no status check, so the path to the public remote has no gate |
 | Governance is decided | The five `vouch-*` workflows are either made to run or removed. A half-wired governance mechanism is worse than an explicit BDFL line, and a working one would be a candidate answer to the org's open governance gap (`tunaos#1168`) |
 | Entry points exist | Repository topics, a homepage link, and `good first issue` applied to work that qualifies — the labels exist and are unused |
-| Workflow inventory is honest | Every workflow either runs or is deleted; 15 that structurally cannot run make CI health unreadable for everyone after |
+| Workflow inventory is honest | Every workflow either runs or is deleted (or explicitly guarded to upstream for rebase cleanliness). In part: 9 workflows run here (`actions-security`, `clean-artifacts`, `ghostty-ptyxis`, `ptyxis-tests`, `publish-flatpak`, `publish-ghostty-flatpak`, `unreleased-fixes`, `upstream-sync`, `zig-test`), 9 inherited upstream workflows are explicitly guarded to `ghostty-org/ghostty` with explanatory comments (`flatpak`, `milestone`, `nix`, `publish-tag`, `release-tag`, `release-tip`, `snap`, `test`, `update-colorschemes`), and the 5 `vouch-*` workflows remain awaiting the Governance decision above ([#297](https://github.com/tuna-os/blueshell/issues/297)) |
 
 ## Upstreaming
 
