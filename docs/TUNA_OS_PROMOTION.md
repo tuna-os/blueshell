@@ -1,5 +1,13 @@
 # Promoting Blueshell to the tuna-os org + Flatpak remote
 
+> **Status: the TunaOS Flatpak remote is retired.** TunaOS no
+> longer uses `tunaos.org/flatpak`. Since #276, `publish-flatpak.yml` no
+> longer updates its index, and since #277 `publish-ghostty-flatpak.yml`
+> publishes nothing to it. Users install Blueshell from FlatPark: see
+> [Installing](../README.md#flatpark-recommended) in the README. Installs from
+> the old remote get no more updates. This document is kept as the record of
+> how the promotion was done; the publishing it describes has stopped.
+
 Goal: ship Blueshell (now at `tuna-os/blueshell` — **transfer done
 2026-08-17**) through the TunaOS Flatpak remote (`https://tunaos.org/flatpak/`,
 OCI images on `ghcr.io/tuna-os/*`, index maintained in `tuna-os/docs`
@@ -92,9 +100,10 @@ flatpak remote-add --if-not-exists tuna-os https://tunaos.org/flatpak/tuna-os.fl
 flatpak install tuna-os org.tunaos.blueshell
 ```
 
-Status: ✅ live. `app/org.tunaos.blueshell/{x86_64,aarch64}/master` is in
-`tuna-os/docs:static/flatpak/index/static` and every push to `ptyxis-port`
-refreshes it.
+Status: retired (#276). The index entry
+`app/org.tunaos.blueshell/{x86_64,aarch64}/master` was live from the
+promotion until 2026-12-08, refreshed on every push to `ptyxis-port`. The
+workflow no longer updates it.
 
 ## 3b. Stock upstream Ghostty in the same remote
 
@@ -118,8 +127,10 @@ tuna-os app calls. Three things differ from Blueshell's own publish:
   than on push. The reusable pipeline has no "upstream unchanged"
   short-circuit, so every run is two full Zig builds. Pull requests
   touching the stock-ghostty files get a build-only validation run.
-- It publishes to `ghcr.io/tuna-os/ghostty` and gets its own index
-  entry, separate from blueshell's.
+- It published to `ghcr.io/tuna-os/ghostty` and had its own index
+  entry, separate from blueshell's. Since #277 it builds with
+  `publish: false`: no registry push and no index update. The old
+  remote keeps the build of 2026-12-06 (see UPSTREAM_SYNC.md).
 
 Two traps worth knowing, because both were nearly landmines:
 
@@ -195,10 +206,10 @@ Being installable is not the finish line — the app must be discoverable:
   actually runs. Either wire up equivalent runners or re-point those
   jobs at GitHub-hosted labels.
 - **`publish-flatpak.yml` keeps its own release orchestration** for
-  `release-tip`, FlatPark tarballs, and the token-optional index snippet.
-  Index generation uses the shared `update-flatpak-index` action, pinned
-  to an immutable revision with mandatory AppStream validation (#85).
+  `release-tip` and the FlatPark tarballs. Until #276 it also wrote the
+  index snippet and called the shared `update-flatpak-index` action
+  (#85); both are gone.
 - **`ghcr.io/tuna-os/blueshell` has no plain `:latest` tag** — the
   vendored workflow pushes only `latest-<arch>`. Harmless (flatpak
-  resolves through the index), but it makes a plain `docker pull` of
-  that path 404 while `ghcr.io/tuna-os/ghostty:latest` works.
+  resolved through the index), but it makes a plain `docker pull` of
+  that path 404. `ghcr.io/tuna-os/ghostty` gets no new images since #277.

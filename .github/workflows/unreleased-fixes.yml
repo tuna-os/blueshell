@@ -1,0 +1,81 @@
+# Fails when a security fix has been on ptyxis-port for more than 7 days and
+# no release carries it.
+#
+# This repository publishes two things, each with its own release tags:
+#
+# - Blueshell: a `v*` tag that a maintainer pushes by hand. FlatPark
+#   repackages the tarballs of that release, so installs from FlatPark stay
+#   on the newest `v*` tag. The rolling `tip` release follows every push,
+#   but it does not update an installed app.
+# - Stock Ghostty: a `ghostty-*` tag, made only when a maintainer dispatches
+#   publish-ghostty-flatpak.yml with `release-tarballs`.
+#
+# Between tags a merged security fix reaches nobody who installs a published
+# build, and nothing says that a tag is due. This check is the reminder. It
+# reads commit titles and tags, and it does not release anything.
+#
+# The script and its tests live in tuna-os/gtk-office-suite (tools/release),
+# where the check was accepted for every publishing repository
+# (tuna-os/gtk-office-suite#2808). It is fetched at a pinned commit; move the
+# pin by hand when the script changes there.
+name: Unreleased fixes
+
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unreleased-fixes:
+    name: Security fixes waiting for a release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The check reads the history and the tags; it refuses a shallow
+          # clone.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the release check
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: tuna-os/gtk-office-suite
+          ref: b0bff11b87e0166f70fcdc1d56ae620f90258675
+          path: .release-check
+          sparse-checkout: tools/release
+          persist-credentials: false
+
+      - name: Blueshell - fail when a merged security fix has waited over 7 days for a v* tag
+        # A fix counts when its title starts with `fix(security)`, or starts
+        # with `fix`, `deps` or `build` and names an advisory (GHSA-, CVE-,
+        # RUSTSEC-).
+        #
+        # The Flatpak is built from this whole directory, so every path
+        # counts except the ones a Blueshell release never ships: workflows,
+        # documentation and the stock Ghostty packaging (checked below).
+        run: |
+          python3 .release-check/tools/release/check_unreleased_security_fixes.py \
+            --subject '^(fix\(security\)|(fix|deps|build)(\([a-z0-9-]+\))?: .*(RUSTSEC|GHSA|CVE)-[0-9a-z])' \
+            --path . \
+            --path ':(exclude).github' --path ':(exclude)docs' \
+            --path ':(exclude)*.md' --path ':(exclude)flatpak/ghostty-stock'
+
+      - name: Stock Ghostty - fail when a merged security fix has waited over 7 days for a ghostty-* tag
+        # Runs also when the Blueshell step failed, so one red run names
+        # every product that needs a release.
+        if: ${{ !cancelled() }}
+        run: |
+          python3 .release-check/tools/release/check_unreleased_security_fixes.py \
+            --tag-pattern 'ghostty-*' \
+            --subject '^(fix\(security\)|(fix|deps|build)(\([a-z0-9-]+\))?: .*(RUSTSEC|GHSA|CVE)-[0-9a-z])' \
+            --path flatpak/ghostty-stock

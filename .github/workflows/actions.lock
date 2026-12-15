@@ -19,7 +19,7 @@ workflows:
         - 'hustcer/milestone-action@v3.3'
     '.github/workflows/nix.yml':
         - 'actions/checkout@v7.0.1'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'namespacelabs/nscloud-cache-action@v1.7.0'
     '.github/workflows/ptyxis-tests.yml':
@@ -31,9 +31,7 @@ workflows:
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
         - 'flatpak/flatpak-github-actions@v6.8'
-        - 'tuna-os/.github@4f08bf7b295f70306352e0e865b7f3d5bc08d5f6'
         - 'tuna-os/.github@6c76230bdd69e19634d9c74d5e3edbd8eacadd9f'
-        - 'tuna-os/.github@main'
     '.github/workflows/publish-ghostty-flatpak.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
@@ -44,7 +42,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'determinatesystems/nix-installer-action@main'
         - 'namespacelabs/nscloud-cache-action@v1.7.0'
@@ -52,7 +50,7 @@ workflows:
     '.github/workflows/release-tip.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'determinatesystems/nix-installer-action@main'
         - 'dorny/paths-filter@v4.0.3'
@@ -67,7 +65,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'determinatesystems/nix-installer-action@main'
         - 'docker/build-push-action@v7.4.0'
@@ -77,9 +75,11 @@ workflows:
         - 'namespacelabs/nscloud-setup-buildx-action@v0.0.23'
         - 'namespacelabs/nscloud-setup@v0.0.12'
         - 'nttld/setup-ndk@v1.6.0'
+    '.github/workflows/unreleased-fixes.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/update-colorschemes.yml':
         - 'actions/checkout@v7.0.1'
-        - 'cachix/cachix-action@v17'
+        - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'namespacelabs/nscloud-cache-action@v1.7.0'
         - 'peter-evans/create-pull-request@v8.1.3'
@@ -144,9 +144,9 @@ dependencies:
         commit: 'sha1-62c2fbea931baa7dd4a6b73ea5a799984a818f61'
         owner_id: 44613480
         repo_id: 238534553
-    'cachix/cachix-action@v17':
-        ref: 'v17'
-        commit: 'sha1-38b082610b782e7e93e209c35fd730d399dee866'
+    'cachix/cachix-action@v18':
+        ref: 'v18'
+        commit: 'sha1-982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d'
         owner_id: 36824654
         repo_id: 211717886
     'cachix/install-nix-action@v32.1.0':
@@ -253,19 +253,9 @@ dependencies:
         commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
         owner_id: 2242
         repo_id: 204253808
-    'tuna-os/.github@4f08bf7b295f70306352e0e865b7f3d5bc08d5f6':
-        ref: 'main'
-        commit: 'sha1-4f08bf7b295f70306352e0e865b7f3d5bc08d5f6'
-        owner_id: 223733964
-        repo_id: 1187761922
     'tuna-os/.github@6c76230bdd69e19634d9c74d5e3edbd8eacadd9f':
         ref: 'main'
         commit: 'sha1-6c76230bdd69e19634d9c74d5e3edbd8eacadd9f'
-        owner_id: 223733964
-        repo_id: 1187761922
-    'tuna-os/.github@main':
-        ref: 'main'
-        commit: 'sha1-4f08bf7b295f70306352e0e865b7f3d5bc08d5f6'
         owner_id: 223733964
         repo_id: 1187761922
     'zizmorcore/zizmor-action@v0.9.2':
