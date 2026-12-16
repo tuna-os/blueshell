@@ -25,9 +25,11 @@ header[18:20] = (62 if sys.argv[2] == 'x86_64' else 183).to_bytes(2, 'little')
 Path(sys.argv[1]).write_bytes(header)
 PY
     chmod 755 "$build/files/bin/ghostty" "$build/files/bin/ghostty.bin"
+    mkdir -p "$build/files/share/locale/de/LC_MESSAGES"
+    : > "$build/files/share/locale/de/LC_MESSAGES/com.mitchellh.ghostty.mo"
     flatpak build-export --arch="$arch" "$work/$arch/repo" "$build" tip
     flatpak build-bundle --oci --arch="$arch" "$work/$arch/repo" "$work/$arch/oci" com.mitchellh.ghostty tip
-    printf '        commit: %040d\n' 1 > "$work/manifest.yml"
+    printf '        tag: v1.4.0\n        commit: %040d\n' 1 > "$work/manifest.yml"
     python3 "$scripts/export-ghostty-release.py" \
         --oci "$work/$arch/oci" --arch "$arch" \
         --source-commit 1111111111111111111111111111111111111111 \

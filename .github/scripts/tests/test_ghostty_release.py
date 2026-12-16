@@ -78,13 +78,13 @@ class ReceiptTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.tag = 'ghostty-' + 'a' * 40 + '-r123a1'
+        self.tag = 'ghostty-1.4.0-' + 'a' * 40 + '-r123a1'
         for arch in ('x86_64', 'aarch64'):
             name = f'{self.tag}-{arch}.tar.gz'
             (self.root / name).write_bytes(arch.encode())
             receipt = dict(tag=self.tag, filename=name, app_id=exporter.APP_ID, arch=arch,
                            sha256=hashlib.sha256(arch.encode()).hexdigest(), size=len(arch),
-                           source_commit='a' * 40, upstream_commit='b' * 40, manifest_sha256='c' * 64)
+                           source_commit='a' * 40, upstream_version='1.4.0', upstream_commit='b' * 40, manifest_sha256='c' * 64)
             (self.root / f'{name}.json').write_text(json.dumps(receipt))
 
     def test_both_arches_and_checksums(self):

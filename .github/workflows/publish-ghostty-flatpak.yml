@@ -74,19 +74,11 @@ jobs:
       # path never collide with Blueshell's. Nothing is pushed with it.
       repo-name: tuna-os/ghostty
       # Pull requests only validate the build; schedule and dispatch publish.
-      # (Never "whatever upstream main is this Sunday". The 2026-09-20 run
-      # built main at 27e8b3f, right after upstream replaced GtkGLArea with
-      # direct EGL/dmabuf rendering. On Mesa's software renderer (every VM
-      # without GPU passthrough, including Utah's install e2e) that surface
-      # never initialises ("ZINK: failed to choose pdev", then
-      # "gtk_ghostty_surface: failed to initialize surface
-      # err=error.NotInitialized"): no window at all. Utah's post-testing e2e
-      # went red on every flavor.
-      #
-      # So scheduled runs build the pinned, known-good upstream commit in
-      # the manifest. Bump it deliberately via PR after checking the
-      # build-only job here and the app in a VM. The current pin is
-      # upstream main from 2026-09-13, which Utah's e2e passed with.)
+      # Never "whatever upstream main is this Sunday": the 2026-09-20 run
+      # built main at 27e8b3f, which opened no window under software GL
+      # (tuna-os/blueshell#105). Builds use the upstream release pinned by
+      # `tag:`/`commit:` in the manifest. Bump it deliberately via PR after
+      # checking the app in a VM without GPU passthrough (#225).
       # No registry push or index update, on any event: the build's OCI
       # artifacts feed the export jobs below, which make the release.
       publish: false

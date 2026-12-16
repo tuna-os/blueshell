@@ -26,8 +26,9 @@ After this workflow change merges, dispatch **Publish Ghostty Flatpak** on
 validation artifacts only. The release job runs only on an explicit dispatch
 on the source repository's default branch, after both architecture exports pass.
 
-Tags and asset names use `ghostty-<full packaging commit>-r<run ID>a<attempt>`.
-This is a packaging revision, not an upstream semantic version. The namespace
+Tags and asset names use
+`ghostty-<upstream version>-<full packaging commit>-r<run ID>a<attempt>`: the
+upstream release the tree was built from, then the packaging revision. The namespace
 cannot trigger Blueshell's `v*` tag workflow. Every run attempt has a distinct
 identity; no release is overwritten. The job creates a draft release with both
 architectures, downloads its assets, validates them against the original receipt,

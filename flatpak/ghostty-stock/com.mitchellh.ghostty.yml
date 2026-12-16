@@ -8,6 +8,10 @@ default-branch: tip
 # the host's ~/.config/ghostty as optional config files.
 command: ghostty
 
+# FlatPark ships only the exported /app tree, so translations split into a
+# .Locale extension would be lost (share/locale would be dangling links).
+separate-locales: false
+
 finish-args:
   # 3D rendering
   - --device=dri
@@ -50,6 +54,7 @@ modules:
         -Dstrip=false
         -fno-sys=oniguruma
         --prefix /app
+        -Dinstalled-exe-path=/app/bin/ghostty
         --search-prefix /app
         --system $PWD/vendor/p
       # The desktop file and `command:` both resolve to /app/bin/ghostty,
@@ -62,7 +67,8 @@ modules:
       # two vendored files noted in dependencies.yml.
       - type: git
         url: https://github.com/ghostty-org/ghostty.git
-        commit: 7597e85fd0c9c46716632c1a744f13690c1a3572
+        tag: v1.4.0
+        commit: 83fb95624b0439ee660c2679b43b38c8b63769cd
 
       # Must be named exactly zig-packages.json: flatpak-builder only
       # downloads and unpacks the listed archives for that filename.
