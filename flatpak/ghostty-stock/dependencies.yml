@@ -4,7 +4,9 @@
 #
 # One deliberate difference from upstream's file: v1.4.0 requires Zig
 # 0.17.0 (build.zig.zon) while its flatpak/dependencies.yml still fetches
-# 0.16.0, so the Zig archives below are 0.17.0.
+# 0.16.0, so the Zig archives below are 0.17.0. Likewise zig-packages.json
+# fetches zigimg as an archive, not upstream's git source: flatpak-builder
+# fails on that Git LFS repository ("unable to read tree").
 #
 # When bumping the pin: copy flatpak/dependencies.yml from the new ref
 # over this file, and do the same for zig-packages.json. Then diff the
