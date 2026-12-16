@@ -444,12 +444,16 @@ upstream's `-dev` version, or the next tagged Flatpak build aborts.
 **What we changed:** In "Issue and PR Guidelines", adjusted agent guidance
 to allow issues and PRs in `tuna-os/blueshell` (including upstream-sync PRs
 against `ptyxis-port`), while explicitly reminding agents never to open issues
-or PRs against upstream `ghostty-org/ghostty`.
+or PRs against upstream `ghostty-org/ghostty`. Appended a fork-only
+`## Working alongside Hive` section (#298) pointing non-Hive agents at the
+canonical coexistence guidance. Patch size grew to ~35 lines; budget raised
+from 8 to 35 in `scripts/conflict-hotspots-budget.tsv` for that reason.
 
 **Why it can break:** Upstream updates agent instructions or formatting.
 
 **Resolution recipe:** Retain Blueshell's repository-specific PR rules under
-`## Issue and PR Guidelines`.
+`## Issue and PR Guidelines`, and keep the `## Working alongside Hive` section
+at the end of the file.
 
 ---
 
