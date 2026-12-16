@@ -70,6 +70,15 @@ modules:
         tag: v1.4.0
         commit: 83fb95624b0439ee660c2679b43b38c8b63769cd
 
+      # Upstream e92100b (ghostty-org/ghostty#15489), merged after v1.4.0:
+      # HostCommand's {uh} fd map takes fd-list indices, not fd numbers.
+      # Flatpak 1.18.5+ honours the map, so without it every shell fails
+      # with FlatpakSpawnFail ("No file descriptor for handle N") and the
+      # window closes at once. Blueshell carries the same fix (#306). Drop
+      # this when the pin moves to a release that contains e92100b.
+      - type: patch
+        path: patches/0001-flatpak-fix-FD-passing-to-host-command.patch
+
       # Must be named exactly zig-packages.json: flatpak-builder only
       # downloads and unpacks the listed archives for that filename.
       - zig-packages.json
