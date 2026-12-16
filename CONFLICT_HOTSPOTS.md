@@ -469,7 +469,9 @@ verbatim from our side.
 **What we changed:** Rewrote the top half for Blueshell development:
 introduced the `ptyxis-port` branch, building with GTK/libadwaita and Ptyxis
 agent dependencies, the testing architecture, and the contribute-compute appeal,
-while delegating the remainder to upstream's developer guide.
+while delegating the remainder to upstream's developer guide. The CI workflow
+tables carry one row per fork workflow (scripts/check-conflict-hotspots.sh
+requires it), such as Autorelease.
 
 **Why it can break:** Upstream updates build commands, dependencies, or
 document layout.
