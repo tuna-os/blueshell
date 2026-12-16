@@ -3,7 +3,8 @@
 #
 # This repository publishes two things, each with its own release tags:
 #
-# - Blueshell: a `v*` tag that a maintainer pushes by hand. FlatPark
+# - Blueshell: a `v*` tag that autorelease.yml makes daily (or a maintainer
+#   pushes by hand) when ptyxis-port changed. FlatPark
 #   repackages the tarballs of that release, so installs from FlatPark stay
 #   on the newest `v*` tag. The rolling `tip` release follows every push,
 #   but it does not update an installed app.
