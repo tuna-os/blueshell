@@ -1,0 +1,198 @@
+name: Autorelease
+
+# Release Blueshell automatically instead of whenever someone remembers to
+# push a `v*` tag. FlatPark repackages the tarballs of the newest stable
+# vX.Y.Z[.N] release (registry/org.tunaos.blueshell/resolve-update.sh in
+# flatpark/flatpark), so a fix merged to ptyxis-port reaches nobody who
+# installed Blueshell until a tag exists. Nothing was tagged between v1.3.1
+# (2026-10-14) and the HostCommand fd fix (#306), which left every
+# Flatpak 1.18.5+ host with a terminal that closes on launch.
+#
+# Every day, and on dispatch:
+#
+#   plan     take the newest successful push run of publish-flatpak.yml on
+#            ptyxis-port (commit X), require test.yml to have passed on X,
+#            and stop when no shipped path changed since the last v* tag.
+#   release  tag X as v<build.zig.zon version>.<N> and publish a release
+#            with that run's own bundles and tarballs.
+#
+# Versions: v<upstream Ghostty base>.<Blueshell revision>. build.zig.zon
+# carries the upstream version Blueshell is rebased on (1.3.1), so releases
+# on that base are v1.3.1.1, v1.3.1.2, ... and the first one after a rebase
+# onto 1.4.0 is v1.4.0.1. v1.3.1 itself counts as revision 0.
+#
+# The release ships the artifacts of the publish run that built X; it does
+# not rebuild. The tag is created through the API with GITHUB_TOKEN, so it
+# starts no workflow: publish-flatpak.yml does not run a second time for it.
+# gh release create uploads the assets to a draft and publishes it only
+# once all of them are attached, so FlatPark never sees a release that is
+# missing an architecture.
+#
+# Daily, not per merge: upstream-sync and dependency merges land in bursts,
+# and one release a day is enough for FlatPark's update sweep. Dispatch this
+# workflow for a release between runs.
+
+on:
+  schedule:
+    - cron: "23 8 * * *" # daily 08:23 UTC, after unreleased-fixes.yml
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Release even when no shipped path changed since the last v* tag
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: autorelease
+  cancel-in-progress: false
+
+jobs:
+  autorelease:
+    name: Release the newest green ptyxis-port build
+    if: github.repository == 'tuna-os/blueshell'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the tag and the release
+      actions: read # find the publish run and download its artifacts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      FORCE: ${{ inputs.force || false }}
+    steps:
+      - name: Find the newest successful publish run on ptyxis-port
+        id: run
+        run: |
+          set -euo pipefail
+          run="$(gh run list --repo "$REPO" --workflow publish-flatpak.yml \
+            --branch ptyxis-port --event push --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] // empty')"
+          if [ -z "$run" ]; then
+            echo "::error::no successful push run of publish-flatpak.yml on ptyxis-port"
+            exit 1
+          fi
+          echo "id=$(jq -r .databaseId <<<"$run")" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .headSha <<<"$run")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          # The plan reads the tags and diffs against the last one.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Plan the release
+        id: plan
+        env:
+          SHA: ${{ steps.run.outputs.sha }}
+          RUN_ID: ${{ steps.run.outputs.id }}
+        run: |
+          set -euo pipefail
+
+          # The same commit must have passed the unit and integration tests.
+          tests="$(gh run list --repo "$REPO" --workflow test.yml --commit "$SHA" \
+            --event push --json conclusion --jq '[.[].conclusion] | first // "missing"')"
+          if [ "$tests" != success ]; then
+            echo "::warning::test.yml on ${SHA::12} is '$tests', not success: not releasing" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          base="$(sed -n 's/^[[:space:]]*\.version = "\([0-9][0-9.]*\)",.*/\1/p' build.zig.zon | head -n1)"
+          if ! [[ "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::cannot read the version from build.zig.zon (got '$base')"
+            exit 1
+          fi
+
+          # Revision N: one more than the highest v<base>.N, where v<base> is 0.
+          n=0
+          while read -r tag; do
+            case "$tag" in
+              "v$base") ;;
+              "v$base".*) rev="${tag#"v$base".}"
+                [[ "$rev" =~ ^[0-9]+$ ]] && [ "$rev" -gt "$n" ] && n="$rev" ;;
+            esac
+          done < <(git tag --list "v$base" "v$base.*")
+          version="$base.$((n + 1))"
+
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA" 2>/dev/null || true)"
+          # Paths a Blueshell release never ships, as in unreleased-fixes.yml.
+          if [ -n "$last" ] && [ "$FORCE" != true ] && git diff --quiet "$last" "$SHA" -- . \
+              ':(exclude).github' ':(exclude)docs' ':(exclude)*.md' ':(exclude)flatpak/ghostty-stock'; then
+            echo "No shipped path changed between $last and ${SHA::12}: nothing to release." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "::error::v$version already exists"
+            exit 1
+          fi
+          if git tag --points-at "$SHA" --list 'v[0-9]*' | grep -q .; then
+            echo "${SHA::12} is already released as $(git tag --points-at "$SHA" --list 'v[0-9]*' | head -n1)." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Releasing v$version from ${SHA::12} (publish run $RUN_ID, last: ${last:-none})" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "release=true"
+            echo "version=$version"
+            echo "last=$last"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download the publish run's bundles and tarballs
+        if: steps.plan.outputs.release == 'true'
+        env:
+          RUN_ID: ${{ steps.run.outputs.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download "$RUN_ID" --repo "$REPO" --dir dist \
+            --pattern 'blueshell-*-bundle' --pattern 'blueshell-*-tarball'
+          find dist -type f \( -name '*.flatpak' -o -name '*.tar.gz' \) -exec mv -t dist {} +
+          for arch in x86_64 aarch64; do
+            for f in "dist/blueshell-$arch.flatpak" "dist/blueshell-$arch.tar.gz"; do
+              [ -s "$f" ] || { echo "::error::$f is missing from run $RUN_ID"; exit 1; }
+            done
+          done
+          (cd dist && sha256sum blueshell-*.flatpak blueshell-*.tar.gz > SHA256SUMS)
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag and publish the release
+        if: steps.plan.outputs.release == 'true'
+        env:
+          SHA: ${{ steps.run.outputs.sha }}
+          RUN_ID: ${{ steps.run.outputs.id }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          LAST: ${{ steps.plan.outputs.last }}
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID"
+          notes="Blueshell v$VERSION, built from \`${SHA::12}\` by $run_url.
+
+          Install it from FlatPark, which picks up this release's tarballs:
+
+          \`\`\`sh
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+          flatpak install flatpark org.tunaos.blueshell
+          \`\`\`
+          "
+          args=(--repo "$REPO" --target "$SHA" --title "Blueshell v$VERSION" --latest)
+          # GitHub refuses generated notes over 125000 characters, which a
+          # long gap between releases (an upstream rebase) produces.
+          if [ -n "$LAST" ] && [ "$(git rev-list --count "$LAST..$SHA")" -le 300 ]; then
+            args+=(--generate-notes --notes-start-tag "$LAST")
+          elif [ -n "$LAST" ]; then
+            notes+="
+          Changes: $GITHUB_SERVER_URL/$REPO/compare/$LAST...v$VERSION"
+          fi
+          gh release create "v$VERSION" "${args[@]}" --notes "$notes" \
+            dist/blueshell-*.flatpak dist/blueshell-*.tar.gz dist/SHA256SUMS
+          echo "Published $GITHUB_SERVER_URL/$REPO/releases/tag/v$VERSION" >> "$GITHUB_STEP_SUMMARY"
