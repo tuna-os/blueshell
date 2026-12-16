@@ -102,7 +102,7 @@ pub const ProfileEditor = extern struct {
         for (allocs, 0..) |p, idx| {
             const card = preferences_window.PreferencesWindow.makePaletteCard(p, idx) orelse continue;
             // Attach the profile path so the click handler writes to this profile.
-            const path_z = alloc.dupeZ(u8, priv.profile_path orelse "") catch continue;
+            const path_z = alloc.dupeSentinel(u8, priv.profile_path orelse "", 0) catch continue;
             gobject.Object.setDataFull(
                 card.as(gobject.Object),
                 "ptyxis-profile-path",
@@ -155,7 +155,7 @@ pub const ProfileEditor = extern struct {
             .shell => |s| s,
             .direct => |arr| if (arr.len > 0) arr[0] else "",
         } else "";
-        const cmd_z = try alloc.dupeZ(u8, cmd);
+        const cmd_z = try alloc.dupeSentinel(u8, cmd, 0);
         defer alloc.free(cmd_z);
         priv.command_entry.as(gtk.Editable).setText(cmd_z);
 
@@ -169,7 +169,7 @@ pub const ProfileEditor = extern struct {
 
         // Title Prefix (Custom Title).
         const title = cfg.title orelse "";
-        const title_z = try alloc.dupeZ(u8, title);
+        const title_z = try alloc.dupeSentinel(u8, title, 0);
         defer alloc.free(title_z);
         priv.title_prefix_row.as(gtk.Editable).setText(title_z);
 

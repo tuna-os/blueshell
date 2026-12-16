@@ -51,7 +51,7 @@ def archive_tree(root, destination):
                         tar.addfile(info)
 
 
-def export(oci, arch, source_commit, run_id, attempt, manifest, output):
+def export(oci, arch, source_commit, run_id, attempt, manifest, output, require_translations=True):
     if arch not in ('x86_64', 'aarch64'):
         raise ValueError('unsupported architecture')
     if not re.fullmatch('[0-9a-f]{40}', source_commit):
@@ -61,7 +61,10 @@ def export(oci, arch, source_commit, run_id, attempt, manifest, output):
     pins = re.findall(r'^\s+commit: ([0-9a-f]{40})$', manifest.read_text(), re.M)
     if len(pins) != 1:
         raise ValueError('expected one upstream commit pin')
-    tag = f'ghostty-{source_commit}-r{run_id}a{attempt}'
+    versions = re.findall(r'^\s+tag: v([0-9]+\.[0-9]+\.[0-9]+)$', manifest.read_text(), re.M)
+    if len(versions) != 1:
+        raise ValueError('expected one upstream release tag')
+    tag = f'ghostty-{versions[0]}-{source_commit}-r{run_id}a{attempt}'
     name = f'{tag}-{arch}.tar.gz'
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -85,11 +88,15 @@ def export(oci, arch, source_commit, run_id, attempt, manifest, output):
             raise ValueError('binary architecture does not match OCI ref')
         if not (app / 'share/ghostty').is_dir():
             raise ValueError('missing Ghostty resources')
+        # Translations must be real files in the tree, not links into a
+        # .Locale extension that the tarball does not carry.
+        if require_translations and not list(app.glob('share/locale/*/LC_MESSAGES/*.mo')):
+            raise ValueError('missing translations')
         archive_tree(app, output / name)
     asset = output / name
     receipt = dict(app_id=APP_ID, arch=arch, tag=tag, filename=name,
                    sha256=hashlib.sha256(asset.read_bytes()).hexdigest(), size=asset.stat().st_size,
-                   source_commit=source_commit, upstream_commit=pins[0], ostree_commit=commit,
+                   source_commit=source_commit, upstream_version=versions[0], upstream_commit=pins[0], ostree_commit=commit,
                    flatpak_ref=refs[0], manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest())
     (output / f'{name}.json').write_text(json.dumps(receipt, indent=2) + '\n')
     return receipt
