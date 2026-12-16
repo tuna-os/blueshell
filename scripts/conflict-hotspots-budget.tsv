@@ -47,6 +47,7 @@
 253	src/config/Config.zig
 11	src/config/theme.zig
 1	src/main_ghostty.zig
+16	src/os/flatpak.zig
 231	src/termio/Exec.zig
 14	src/termio/Thread.zig
 271	src/termio/backend.zig
