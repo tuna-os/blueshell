@@ -1,6 +1,6 @@
 # Blueshell Roadmap
 
-**Last updated**: 2026-11-25 | **Status**: Shipping on FlatPark, latest release v1.3.1
+**Last updated**: 2026-12-16 | **Status**: Shipping on FlatPark, latest release v1.3.1.1
 
 Part of the [TunaOS](https://tunaos.org) ecosystem. A container-native GNOME
 terminal: Ptyxis-style user experience on the Ghostty rendering engine,
@@ -28,10 +28,10 @@ that decision was made.
 | | |
 |---|---|
 | Distribution | `org.tunaos.blueshell` on FlatPark (release tarballs, amd64 + arm64). Also still indexed in the old TunaOS remote since 2026-08-27, which TunaOS no longer uses |
-| Versioning | `v1.3.1` released 2026-10-14, plus a rolling `tip` pre-release ([#59](https://github.com/tuna-os/blueshell/issues/59), closed) |
-| Upstream freshness | Rebased onto upstream Ghostty `7597e85f` (committed upstream 2026-10-13) by [#142](https://github.com/tuna-os/blueshell/pull/142); no upstream commit has landed since ([#231](https://github.com/tuna-os/blueshell/issues/231)) |
-| Upstream sync automation | `upstream-sync.yml` was repaired ([#57](https://github.com/tuna-os/blueshell/issues/57), closed) but has been switched off since 2026-10-15, so no weekly run has happened since ([#231](https://github.com/tuna-os/blueshell/issues/231)) |
-| CI | `ptyxis-tests` and `zig-test` (`zig build test` on `ubuntu-latest`) run on every pull request; jobs inherited from upstream are guarded to run only in `ghostty-org/ghostty` ([#58](https://github.com/tuna-os/blueshell/issues/58), closed) |
+| Versioning | `v1.3.1.1` released 2026-12-16 (`v1.3.1` was 2026-10-14), plus a rolling `tip` pre-release ([#59](https://github.com/tuna-os/blueshell/issues/59), closed). `autorelease.yml` ([#309](https://github.com/tuna-os/blueshell/pull/309)) now tags the newest green `ptyxis-port` build daily with the `build.zig.zon` version plus a counter (`v1.3.1.1`, `v1.3.1.2`, ...) when a shipped path changed |
+| Upstream freshness | Upstream Ghostty `3e189128c` (committed upstream 2026-12-03) merged into `ptyxis-port` on 2026-12-16 by [#271](https://github.com/tuna-os/blueshell/pull/271). The previous base was `7597e85f` (2026-10-13, [#142](https://github.com/tuna-os/blueshell/pull/142)) |
+| Upstream sync automation | `upstream-sync.yml` was repaired ([#57](https://github.com/tuna-os/blueshell/issues/57), closed). It was switched off on 2026-10-15 and enabled again by 2026-12-04 ([#231](https://github.com/tuna-os/blueshell/issues/231), closed). It runs weekly (Mondays 09:00 UTC) |
+| CI | `ptyxis-tests` and `zig-test` (`zig build test` on `ubuntu-26.04`, for libadwaita 1.7 or later) run on every pull request; jobs inherited from upstream are guarded to run only in `ghostty-org/ghostty` ([#58](https://github.com/tuna-os/blueshell/issues/58), closed) |
 | Governance | `.github/CODEOWNERS` routes risky paths (`.github/`, container, sudoers, polkit, SSH and signing files) to `@hanthor`; GitHub reads it before the root `CODEOWNERS` inherited from upstream |
 | Second upstream | `third_party/ptyxis-agent` carries origin, revision and license in `PROVENANCE.md` ([#56](https://github.com/tuna-os/blueshell/issues/56), closed) |
 
@@ -43,8 +43,8 @@ priority work in the repository.
 
 | Gate | Required evidence |
 |---|---|
-| The alarm can fire | One `upstream-sync.yml` run that reaches the conflict path and successfully opens the issue — which needs `issues: write` in the workflow's `permissions` and an `upstream-sync` label that exists. Both are now in place; the conflict path has still not run on a schedule, because the workflow is switched off ([#231](https://github.com/tuna-os/blueshell/issues/231)) |
-| The rebase lands | One upstream sync merged to `ptyxis-port`, closing the gap that has stood since 2026-06-03, with `upstream-sync/2026-06-08` and `upstream-sync/2026-06-15` deleted rather than left implying pending work. In part: [#142](https://github.com/tuna-os/blueshell/pull/142) merged the rebase onto `7597e85f` on 2026-10-14, but both stale branches still exist |
+| The alarm can fire | One `upstream-sync.yml` run that reaches the conflict path and successfully opens the issue — which needs `issues: write` in the workflow's `permissions` and an `upstream-sync` label that exists. Met: the 2026-12-04 run reached the conflict path and opened [#269](https://github.com/tuna-os/blueshell/issues/269) |
+| The rebase lands | One upstream sync merged to `ptyxis-port`, closing the gap that has stood since 2026-06-03, with `upstream-sync/2026-06-08` and `upstream-sync/2026-06-15` deleted rather than left implying pending work. In part: [#271](https://github.com/tuna-os/blueshell/pull/271) merged upstream `3e189128c` on 2026-12-16 (a merge, not a rebase), but both stale branches still exist, and so does the merged `upstream-sync/2026-12-04` |
 | Drift is detected, not just conflicted | Upstream's `test.yml` green on a runner this org actually has — at minimum the Linux/GTK subset, since this fork ships neither macOS nor Windows. `UPSTREAM_SYNC.md`'s fourth pillar assumes this suite runs |
 | The conflict map is true | Met: [#55](https://github.com/tuna-os/blueshell/issues/55) closed — `scripts/check-conflict-hotspots.sh` runs in `ptyxis-tests` and checks `CONFLICT_HOTSPOTS.md` against the files actually patched |
 | The second upstream has a contract | Met: [#56](https://github.com/tuna-os/blueshell/issues/56) closed — `third_party/ptyxis-agent/PROVENANCE.md` states origin, revision and license |
@@ -61,7 +61,7 @@ without the other publishes drift.
 
 | Gate | Required evidence |
 |---|---|
-| A version exists | A version tagged from `ptyxis-port`, carried into the Flatpak publish alongside `latest`, so the remote offers something pinnable and a bug report can name a build. In part: `v1.3.1` is tagged and its release carries the Flatpak bundles, but `publish-flatpak.yml` still pushes the remote image as `latest` only |
+| A version exists | A version tagged from `ptyxis-port`, carried into the Flatpak publish alongside `latest`, so the remote offers something pinnable and a bug report can name a build. In part: `v1.3.1.1` is tagged and its release carries the Flatpak bundles, but `publish-flatpak.yml` still pushes the remote image as `latest` only |
 | Provenance is stated | Release notes naming the upstream Ghostty commit the build is rebased on. For a fork this is the load-bearing field — it is the answer to "which upstream fixes do I have" |
 | The front page matches reality | Met: README Installation leads with FlatPark (`flatpak install flatpark org.tunaos.blueshell`) |
 | Publish is gated | The Flatpak publish refuses to run past a stated upstream-staleness threshold. Shipping to a user-facing remote from an unbounded gap is what turns a maintenance problem into a user-facing one |
