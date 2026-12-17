@@ -72,3 +72,16 @@ The round-trip check uses Flatpak/OSTree with tiny, non-runnable ELF fixtures
 for both architectures. Real Ghostty build and runtime tests additionally need
 the workflow artifacts and a graphical test session; fixtures do not substitute
 for those checks.
+
+## Where the upstream pin bump comes from
+
+The stock manifest `flatpak/ghostty-stock/com.mitchellh.ghostty.yml` pins an
+upstream release with `tag:` and `commit:`. Renovate (`renovate.json`, one
+`custom.regex` manager, no other managers) follows the release tags of
+`ghostty-org/ghostty` and opens a pull request that changes both lines
+together. It never automerges. The pull request only changes those two lines,
+so its build can be red until a person does the steps in the header of
+`flatpak/ghostty-stock/dependencies.yml`: refresh `dependencies.yml` and
+`zig-packages.json`, check each file in `flatpak/ghostty-stock/patches`, and
+check the app in a VM without GPU passthrough (#225). This needs the Renovate
+app enabled on this repository; only the owner can do that.
