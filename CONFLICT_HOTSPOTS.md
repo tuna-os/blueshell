@@ -436,18 +436,15 @@ upstream's `-dev` version, or the next tagged Flatpak build aborts.
 
 ## `AGENTS.md` — LOW risk
 
-**What we changed:** In "Issue and PR Guidelines", adjusted agent guidance
-to allow issues and PRs in `tuna-os/blueshell` (including upstream-sync PRs
-against `ptyxis-port`), while explicitly reminding agents never to open issues
-or PRs against upstream `ghostty-org/ghostty`. A second fork-owned section,
-`## Working alongside Hive`, tells non-Hive agents how to feed and unblock
-Hive's claim pipeline instead of running a parallel one.
+**What we changed:** Added one pointer line under "Issue and PR Guidelines"
+to `FORK_AGENTS.md` (fork-owned), which holds Blueshell's issue/PR rules and
+the `## Working alongside Hive` section. The only other patch is upstream's
+FreeBSD VM test line.
 
 **Why it can break:** Upstream updates agent instructions or formatting.
 
-**Resolution recipe:** Retain Blueshell's repository-specific PR rules under
-`## Issue and PR Guidelines` and the `## Working alongside Hive` section
-verbatim from our side.
+**Resolution recipe:** Take upstream's text, then keep our pointer line to
+`FORK_AGENTS.md`. Never put fork rules back into `AGENTS.md`.
 
 ---
 
