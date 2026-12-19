@@ -45,6 +45,10 @@ lib_version: std.SemanticVersion = .{ .major = 0, .minor = 0, .patch = 0 },
 /// the executable alone.
 installed_exe_path: ?[]const u8 = null,
 
+/// Base GTK application ID, desktop/D-Bus/systemd file stem, and resource
+/// path stem. Override with `-Dapp-id=...` when building as upstream Ghostty.
+app_id: [:0]const u8 = default_app_id,
+
 /// Binary properties
 pie: bool = false,
 strip: bool = false,
@@ -84,6 +88,9 @@ env: *const std.process.Environ.Map,
 
 /// libghostty-vt releases are tagged `vt-X.Y.Z`. App releases are `vX.Y.Z`.
 const lib_tag_prefix = "vt-";
+
+/// Default base GTK application ID.
+pub const default_app_id: [:0]const u8 = "org.tunaos.blueshell";
 
 /// The versions that `init` starts from. A version file, when present,
 /// replaces its constant.
@@ -407,6 +414,22 @@ pub fn init(b: *std.Build, versions: Versions) !Config {
             );
             return error.InvalidInstalledExePath;
         }
+    }
+
+    if (b.option(
+        []const u8,
+        "app-id",
+        "Base GTK application ID (also used for desktop, D-Bus, and " ++
+            "systemd files). Defaults to org.tunaos.blueshell.",
+    )) |app_id| {
+        if (!isValidAppId(app_id)) {
+            std.log.err(
+                "-Dapp-id must be a reverse-DNS application ID, got '{s}'",
+                .{app_id},
+            );
+            return error.InvalidAppId;
+        }
+        config.app_id = try b.allocator.dupeZ(u8, app_id);
     }
 
     //---------------------------------------------------------------
@@ -815,6 +838,7 @@ pub fn addOptions(self: *const Config, step: *std.Build.Step.Options) !void {
     step.addOption(ExeEntrypoint, "exe_entrypoint", self.exe_entrypoint);
     step.addOption(WasmTarget, "wasm_target", self.wasm_target);
     step.addOption(bool, "wasm_shared", self.wasm_shared);
+    step.addOption([:0]const u8, "app_id", self.app_id);
 
     // Our version. We also add the string version so we don't need
     // to do any allocations at runtime. This has to be long enough to
@@ -915,7 +939,23 @@ pub fn fromOptions() Config {
         .wasm_target = std.meta.stringToEnum(WasmTarget, @tagName(options.wasm_target)).?,
         .wasm_shared = options.wasm_shared,
         .i18n = options.i18n,
+        .app_id = options.app_id,
     };
+}
+
+/// Validates a base `-Dapp-id` value for use as a GTK application ID,
+/// desktop/service file stem, and D-Bus object path stem.
+pub fn isValidAppId(app_id: []const u8) bool {
+    if (app_id.len == 0) return false;
+    if (std.mem.indexOfScalar(u8, app_id, '.') == null) return false;
+    if (app_id[0] == '.' or app_id[app_id.len - 1] == '.') return false;
+    for (app_id) |c| {
+        switch (c) {
+            'a'...'z', 'A'...'Z', '0'...'9', '.', '_', '-' => {},
+            else => return false,
+        }
+    }
+    return true;
 }
 
 /// Whether release artifacts should omit frame pointers.

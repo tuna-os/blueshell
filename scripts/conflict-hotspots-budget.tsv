@@ -8,7 +8,7 @@
 2	.github/dependabot.yml
 3	.github/pinact.yml
 8	.github/workflows/clean-artifacts.yml
-11	.github/workflows/flatpak.yml
+13	.github/workflows/flatpak.yml
 19	.github/workflows/milestone.yml
 20	.github/workflows/nix.yml
 17	.github/workflows/publish-tag.yml
@@ -28,7 +28,7 @@
 414	HACKING.md
 483	README.md
 8	build.zig.zon
-8	flatpak/com.mitchellh.ghostty-debug.yml
+60	flatpak/com.mitchellh.ghostty-debug.yml
 59	flatpak/com.mitchellh.ghostty.yml
 180	src/Surface.zig
 4	src/apprt/embedded.zig
@@ -60,10 +60,13 @@
 1155	.github/workflows/release-lib-vt.yml
 2	nix/package.nix
 14	nix/tests.nix
-21	src/apprt/gtk/build/info.zig
+87	src/apprt/gtk/build/info.zig
 4	src/apprt/gtk/ipc/new_tab.zig
 4	src/apprt/gtk/ipc/new_window.zig
 4	src/apprt/gtk/ipc/toggle_quick_terminal.zig
-2	src/build/GhosttyResources.zig
+40	src/build/Config.zig
+2	src/build/GhosttyDist.zig
+3	src/build/GhosttyResources.zig
+11	src/build/SharedDeps.zig
 4	src/cli/new_tab.zig
 4	src/cli/new_window.zig

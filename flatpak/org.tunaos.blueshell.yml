@@ -69,6 +69,7 @@ modules:
         -Doptimize=ReleaseFast
         -Dcpu=baseline
         -Dflatpak=true
+        -Dapp-id=org.tunaos.blueshell
         -Dstrip=false
         -fno-sys=oniguruma
         --prefix /app

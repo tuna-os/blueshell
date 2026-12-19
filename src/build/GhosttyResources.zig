@@ -253,7 +253,8 @@ fn addLinuxAppResources(
         },
     });
 
-    const app_id = b.fmt("org.tunaos.blueshell{s}", .{
+    const app_id = b.fmt("{s}{s}", .{
+        cfg.app_id,
         switch (cfg.optimize) {
             .debug, .safe => "-debug",
             .fast, .small => "",
