@@ -444,7 +444,9 @@ upstream's `-dev` version, or the next tagged Flatpak build aborts.
 **What we changed:** In "Issue and PR Guidelines", adjusted agent guidance
 to allow issues and PRs in `tuna-os/blueshell` (including upstream-sync PRs
 against `ptyxis-port`), while explicitly reminding agents never to open issues
-or PRs against upstream `ghostty-org/ghostty`.
+or PRs against upstream `ghostty-org/ghostty`. Also added a "Working alongside
+Hive" section (non-Hive agents feed the Hive pipeline rather than run a
+parallel one); budget is 35 lines.
 
 **Why it can break:** Upstream updates agent instructions or formatting.
 
