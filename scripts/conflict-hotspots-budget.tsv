@@ -9,7 +9,7 @@
 3	.github/pinact.yml
 8	.github/workflows/clean-artifacts.yml
 13	.github/workflows/flatpak.yml
-31	.github/workflows/milestone.yml
+33	.github/workflows/milestone.yml
 23	.github/workflows/nix.yml
 20	.github/workflows/publish-tag.yml
 108	.github/workflows/release-tag.yml
