@@ -75,7 +75,7 @@ without the other publishes drift.
 | The branch is protected | Required checks on `ptyxis-port` — its ruleset blocks deletion and force-push but requires no status check, so the path to the public remote has no gate |
 | Governance is decided | The five `vouch-*` workflows are either made to run or removed. A half-wired governance mechanism is worse than an explicit BDFL line, and a working one would be a candidate answer to the org's open governance gap (`tunaos#1168`) |
 | Entry points exist | Repository topics, a homepage link, and `good first issue` applied to work that qualifies — the labels exist and are unused |
-| Workflow inventory is honest | Every workflow either runs or is deleted; 15 that structurally cannot run make CI health unreadable for everyone after |
+| Workflow inventory is honest | Every workflow runs, is guarded to `ghostty-org/ghostty` with a header comment saying why it is kept, or is deleted. Done for all but the five `vouch-*` workflows, which wait on the Governance row's decision. Inventory: HACKING.md, CI & GitHub Workflows |
 
 ## Upstreaming
 

@@ -1,3 +1,5 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty;
+# needs its runners and Cachix/R2 secrets.
 name: Update iTerm2 colorschemes
 on:
   schedule:
