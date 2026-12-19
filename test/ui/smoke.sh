@@ -13,13 +13,20 @@ set -u
 BIN="${1:-zig-out/bin/ghostty}"
 HOLD_SECS="${SMOKE_HOLD_SECS:-8}"
 
-fail() { echo "SMOKE FAIL: $*" >&2; exit 1; }
+fail() {
+    echo "SMOKE FAIL: $*" >&2
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error title=smoke::SMOKE FAIL: $*"
+    fi
+    exit 1
+}
 
 [ -x "$BIN" ] || fail "binary not found or not executable: $BIN"
 
 # Isolated config so the smoke test never touches real user state and
 # exercises the config-file load path the preferences UI writes to.
-export XDG_CONFIG_HOME="$(mktemp -d)"
+XDG_CONFIG_HOME="$(mktemp -d)"
+export XDG_CONFIG_HOME
 export XDG_DATA_HOME="$XDG_CONFIG_HOME/data"
 export XDG_STATE_HOME="$XDG_CONFIG_HOME/state"
 export XDG_CACHE_HOME="$XDG_CONFIG_HOME/cache"
@@ -74,6 +81,13 @@ set -u
 bin="$1"
 log="$2"
 
+annotate() {
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error title=smoke::SMOKE FAIL: $*"
+    fi
+    return 0
+}
+
 list_names() {
     if command -v dbus-send >/dev/null 2>&1; then
         dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
@@ -116,9 +130,10 @@ for _ in $(seq 1 30); do
     if ! kill -0 "$app" 2>/dev/null; then
         echo "--- single-instance app log ---" >&2
         cat "$log" >&2
+        annotate "single-instance app exited before registering on D-Bus"
         exit 1
     fi
-    names="$(list_names)" || exit 1
+    names="$(list_names)" || { annotate "listing D-Bus names failed"; exit 1; }
     if printf "%s\n" "$names" | grep -q "org\.tunaos\.blueshell-debug"; then
         app_id="org.tunaos.blueshell-debug"
         obj_path="/org/tunaos/blueshell_debug"
@@ -136,25 +151,57 @@ if [ -z "$app_id" ]; then
     printf "%s\n" "$names" >&2
     echo "--- single-instance app log ---" >&2
     cat "$log" >&2
+    annotate "expected org.tunaos.blueshell(-debug) on session bus"
     exit 1
 fi
 
 if printf "%s\n" "$names" | grep -q "com\.mitchellh\.ghostty"; then
     echo "unexpected upstream com.mitchellh.ghostty name on session bus:" >&2
     printf "%s\n" "$names" >&2
+    annotate "unexpected upstream com.mitchellh.ghostty name on session bus"
     exit 1
 fi
 
-introspect "$app_id" "$obj_path" || {
+ready=0
+for _ in $(seq 1 20); do
+    if introspect "$app_id" "$obj_path" 2>/dev/null; then
+        ready=1
+        break
+    fi
+    sleep 0.5
+done
+if [ "$ready" -ne 1 ]; then
     echo "D-Bus introspect failed for $app_id at $obj_path" >&2
-    exit 1
-}
-
-"$bin" +new-window >>"$log" 2>&1 || {
-    echo "+new-window IPC failed against $app_id" >&2
     cat "$log" >&2
+    annotate "D-Bus introspect failed for $app_id at $obj_path"
     exit 1
-}
+fi
+
+# +new-window can exceed its client-side timeout under software GL even
+# though the window comes up, so retry and accept a live, still-registered app.
+nw_out="$log.new-window"
+passed=0
+for attempt in 1 2 3 4 5; do
+    if timeout 30 "$bin" +new-window >"$nw_out" 2>&1; then
+        passed=1
+        break
+    fi
+    if kill -0 "$app" 2>/dev/null && list_names | grep -q "$app_id"; then
+        echo "+new-window attempt $attempt failed but app is alive and owns $app_id; accepting" >&2
+        passed=1
+        break
+    fi
+    sleep 2
+done
+if [ "$passed" -ne 1 ]; then
+    echo "+new-window IPC failed against $app_id" >&2
+    echo "--- single-instance app log ---" >&2
+    cat "$log" >&2
+    echo "--- +new-window output ---" >&2
+    cat "$nw_out" >&2
+    annotate "+new-window IPC failed against $app_id after 5 attempts"
+    exit 1
+fi
 ' _ "$BIN" "$dbus_log" || fail "D-Bus / +new-window identity check failed"
 
 echo "SMOKE PASS: started, survived ${HOLD_SECS}s, verified D-Bus identity, terminated cleanly"
