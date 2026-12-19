@@ -362,6 +362,7 @@ The following workflows are actively maintained and run in the `tuna-os/blueshel
 | **Autorelease** | `autorelease.yml` | Cron (Daily 08:23 UTC), dispatch | Releases the newest green `ptyxis-port` build when a shipped path changed since the last `v*` tag: tags it `v<build.zig.zon version>.<N>` (v1.3.1.1, v1.3.1.2, ...) and publishes that publish-flatpak run's bundles and tarballs, which FlatPark picks up. Requires `test.yml` green on the same commit; does not rebuild. |
 | **Unreleased fixes** | `unreleased-fixes.yml` | Cron (Daily 06:37 UTC), dispatch | Fails when a security fix has been on `ptyxis-port` for more than 7 days and no release tag carries it: `v*` for Blueshell, `ghostty-*` for stock Ghostty. Reads commit titles and tags only; it releases nothing. |
 | **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.20 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
+| **upstream-tests** | `upstream-tests.yml` | PR (`upstream-sync/*` or `upstream-sync` label), Cron (Mondays 12:00 UTC), dispatch | Runs the feasible Linux/GTK subset of upstream `test.yml` on GitHub-hosted Ubuntu runners (`test-core`, `test-gtk` X11/Wayland matrix, `build-linux-arm64`, and `test-lib-vt` including CMake, pkg-config, `distcheck`, `pkg/wuffs`, fuzzer build, `zig fmt --check .`, and report-only `esctest`). |
 
 ### Inherited Upstream Workflows
 
