@@ -429,7 +429,7 @@ pub fn init(b: *std.Build, versions: Versions) !Config {
             );
             return error.InvalidAppId;
         }
-        config.app_id = try b.allocator.dupeZ(u8, app_id);
+        config.app_id = try b.allocator.dupeSentinel(u8, app_id, 0);
     }
 
     //---------------------------------------------------------------
