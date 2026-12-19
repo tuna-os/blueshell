@@ -382,10 +382,12 @@ Zig signature — a mismatch here compiles and fails at runtime.
 ## `src/apprt/gtk/class.zig` — LOW risk
 
 **What we added:** one re-export line,
-`pub const ContainerClient = @import("class/container_client.zig").Client;`
+`pub const ContainerClient = @import("class/container_client.zig").Client;`,
+and two test-collection imports in the `test {}` block
+(`_ = @import("build/gresource.zig");` and `_ = @import("build/info.zig");`).
 
-**Resolution recipe:** re-add the line next to the other class
-re-exports.
+**Resolution recipe:** re-add the re-export line next to the other class
+re-exports, and keep the `test {}` imports.
 
 ---
 
@@ -497,12 +499,16 @@ installation instructions.
 
 ## `flatpak/com.mitchellh.ghostty-debug.yml` — LOW risk
 
-**What we changed:** Added `--filesystem=home:ro` finish-arg and explanatory
-comments for host `~/.config/ghostty` reading in Flatpak.
+**What we changed:** Renamed upstream's debug manifest to
+`flatpak/org.tunaos.blueshell-debug.yml` (`app-id: org.tunaos.blueshell-debug`,
+dropped `rename-icon`, added `--own-name`/`--talk-name=org.tunaos.blueshell-debug`,
+`-Dapp-id=org.tunaos.blueshell`, and `--filesystem=home:ro` for host
+`~/.config/ghostty`).
 
-**Why it can break:** Upstream updates finish-args or permissions.
+**Why it can break:** Upstream updates or re-adds `flatpak/com.mitchellh.ghostty-debug.yml`.
 
-**Resolution recipe:** Ensure `--filesystem=home:ro` remains present.
+**Resolution recipe:** Keep this file deleted; Blueshell's debug manifest
+lives at `flatpak/org.tunaos.blueshell-debug.yml`.
 
 ---
 
@@ -534,10 +540,12 @@ artifact cleanup action can run.
 
 **What we changed:** Added a top-level `permissions: contents: read` block
 (#163). The same block was added to most other inherited workflows listed
-here.
+here. `flatpak.yml` also updates `bundle:` and `manifest-path:` to
+`org.tunaos.blueshell` / `dist/flatpak/org.tunaos.blueshell.yml`.
 
 **Resolution recipe:** Keep the top-level read-only `permissions` block when
-taking upstream changes to these workflows.
+taking upstream changes to these workflows, and keep `flatpak.yml` pointing
+at `org.tunaos.blueshell`.
 
 ---
 
@@ -720,3 +728,63 @@ remembers the old rule needs to be told it changed.
 If upstream-sync produces conflicts in any of those, something is
 wrong — either an accidental edit, or upstream refactored a callee we
 depend on. Investigate before resolving.
+
+---
+
+## `src/build/Config.zig` + `src/build/SharedDeps.zig` + `src/build/GhosttyDist.zig` + `src/apprt/gtk/build/info.zig` + `src/build/GhosttyResources.zig` + `src/apprt/gtk/ipc/new_tab.zig` + `src/apprt/gtk/ipc/new_window.zig` + `src/apprt/gtk/ipc/toggle_quick_terminal.zig` + `src/cli/new_tab.zig` + `src/cli/new_window.zig` — LOW risk
+
+**What we changed:** Added the `-Dapp-id` build option in `src/build/Config.zig`
+(default `org.tunaos.blueshell`, validated via `isValidAppId`, exported via
+`build_options.app_id`). `src/apprt/gtk/build/info.zig` derives
+`base_application_id`, `application_id`, `resource_path`, and `object_path`
+from `build_options.app_id`; `src/build/SharedDeps.zig` passes `app_id` to
+`generate_gresource_xml` (`src/build/GhosttyDist.zig` forwards `cfg.app_id`);
+`src/build/GhosttyResources.zig` derives `app_id` for the generated desktop,
+D-Bus, systemd, and metainfo files from `cfg.app_id`; and the `ipc/*` and
+`cli/new_*.zig` doc comments show `org.tunaos.blueshell`
+(`/org/tunaos/blueshell`). `gresource.zig` keeps Ghostty's artwork under the
+upstream icon name (not licensed to Blueshell); `window.zig`'s About dialog
+names Blueshell while `window.zig` and `inspector_window.zig` (`setIconName`)
+plus `inspector-window.blp` keep `com.mitchellh.ghostty` for the embedded
+window icon.
+
+**Why it can break:** upstream edits `Config.zig`, `SharedDeps.zig`,
+`GhosttyDist.zig`, `info.zig`, or `GhosttyResources.zig`, or adds another
+use of the id.
+
+**Resolution recipe:** keep `-Dapp-id` (default `org.tunaos.blueshell`) in
+`Config.zig`, the `build_options` wiring in `SharedDeps.zig` / `GhosttyDist.zig`
+/ `info.zig`, and `cfg.app_id` in `GhosttyResources.zig`; take upstream's
+other changes. Grep for `com.mitchellh.ghostty` afterwards: only the embedded
+icon name (plus `inspector-window.blp`), tests for `-Dapp-id=com.mitchellh.ghostty`,
+the bundle id, the i18n domain, and the stock-Ghostty manifests should match.
+
+---
+
+## `nix/tests.nix` — LOW risk
+
+**What we changed:** the NixOS VM tests name the debug build by its
+Blueshell id: the `app-org.tunaos.blueshell-debug.service` user unit and
+the `org.tunaos.blueshell-debug` window class replace the
+`com.mitchellh.ghostty-debug` names (7 lines changed, 14 added+deleted).
+
+**Why it can break:** upstream edits the same test lines or adds a
+test that names the application id.
+
+**Resolution recipe:** keep the Blueshell id; take upstream's other
+changes. Grep `nix/tests.nix` for `com.mitchellh.ghostty` afterwards.
+
+---
+
+## `nix/package.nix` — LOW risk
+
+**What we changed:** `installCheckPhase` globs
+`share/applications/org.tunaos.blueshell*.desktop` instead of
+`com.mitchellh.ghostty*.desktop` to match the installed desktop file
+name (1 line changed, 2 added+deleted).
+
+**Why it can break:** upstream edits `installCheckPhase` or changes
+the desktop file check.
+
+**Resolution recipe:** keep `org.tunaos.blueshell*.desktop`; take
+upstream's other changes.
