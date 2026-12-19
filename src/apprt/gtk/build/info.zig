@@ -28,7 +28,7 @@ pub fn applicationId(
 }
 
 /// Converts a reverse-DNS application ID into a D-Bus / GResource object path.
-pub fn resourcePath(comptime id: []const u8) *const [id.len + 1 :0]u8 {
+pub fn resourcePath(comptime id: []const u8) *const [id.len + 1:0]u8 {
     comptime {
         var mapped: [id.len]u8 = undefined;
         for (id, 0..) |c, i| {
