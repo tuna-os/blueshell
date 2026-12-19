@@ -537,6 +537,9 @@ here.
 **Resolution recipe:** Keep the top-level read-only `permissions` block when
 taking upstream changes to these workflows.
 
+`flatpak.yml` additionally passes `-Dapp-id=org.tunaos.blueshell` to the
+Flatpak build (#274); keep that when taking upstream changes.
+
 ---
 
 ## `.github/workflows/milestone.yml` — LOW risk
