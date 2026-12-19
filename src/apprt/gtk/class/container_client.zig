@@ -297,7 +297,7 @@ pub const Client = struct {
         env: []const [2][]const u8,
     ) Error![:0]u8 {
         // cwd as ay (bytestring, NUL-terminated)
-        const cwd_z = std.heap.c_allocator.dupeZ(u8, cwd) catch return Error.OutOfMemory;
+        const cwd_z = std.heap.c_allocator.dupeSentinel(u8, cwd, 0) catch return Error.OutOfMemory;
         defer std.heap.c_allocator.free(cwd_z);
         const cwd_v = glib.Variant.newBytestring(cwd_z.ptr);
 
@@ -307,7 +307,7 @@ pub const Client = struct {
         defer glib.VariantType.free(argv_t);
         argv_b.init(argv_t);
         for (argv) |s| {
-            const s_z = std.heap.c_allocator.dupeZ(u8, s) catch return Error.OutOfMemory;
+            const s_z = std.heap.c_allocator.dupeSentinel(u8, s, 0) catch return Error.OutOfMemory;
             defer std.heap.c_allocator.free(s_z);
             argv_b.addValue(glib.Variant.newBytestring(s_z.ptr));
         }
@@ -337,9 +337,9 @@ pub const Client = struct {
         defer glib.VariantType.free(env_t);
         env_b.init(env_t);
         for (env) |pair| {
-            const k_z = std.heap.c_allocator.dupeZ(u8, pair[0]) catch return Error.OutOfMemory;
+            const k_z = std.heap.c_allocator.dupeSentinel(u8, pair[0], 0) catch return Error.OutOfMemory;
             defer std.heap.c_allocator.free(k_z);
-            const v_z = std.heap.c_allocator.dupeZ(u8, pair[1]) catch return Error.OutOfMemory;
+            const v_z = std.heap.c_allocator.dupeSentinel(u8, pair[1], 0) catch return Error.OutOfMemory;
             defer std.heap.c_allocator.free(v_z);
             env_b.add("{ss}", k_z.ptr, v_z.ptr);
         }
@@ -383,7 +383,7 @@ pub const Client = struct {
         defer glib.Variant.unref(path_v);
         var plen: usize = 0;
         const p_ptr = glib.Variant.getString(path_v, &plen);
-        return try self.alloc.dupeZ(u8, p_ptr[0..plen]);
+        return try self.alloc.dupeSentinel(u8, p_ptr[0..plen], 0);
     }
 
     fn readContainerProps(self: *Client, object_path: [:0]const u8) !ContainerInfo {
@@ -420,10 +420,10 @@ pub const Client = struct {
         const display_name = try self.dupDictStr(dict, "DisplayName");
         errdefer self.alloc.free(display_name);
         const icon_name = self.dupDictStr(dict, "IconName") catch
-            try self.alloc.dupeZ(u8, "");
+            try self.alloc.dupeSentinel(u8, "", 0);
         errdefer self.alloc.free(icon_name);
 
-        const path_dup = try self.alloc.dupeZ(u8, object_path);
+        const path_dup = try self.alloc.dupeSentinel(u8, object_path, 0);
 
         return .{
             .object_path = path_dup,
@@ -457,10 +457,10 @@ pub const Client = struct {
                 defer glib.Variant.unref(inner);
                 var v_len: usize = 0;
                 const v_ptr = glib.Variant.getString(inner, &v_len);
-                return try self.alloc.dupeZ(u8, v_ptr[0..v_len]);
+                return try self.alloc.dupeSentinel(u8, v_ptr[0..v_len], 0);
             }
         }
-        return try self.alloc.dupeZ(u8, "");
+        return try self.alloc.dupeSentinel(u8, "", 0);
     }
 };
 

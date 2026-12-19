@@ -17,7 +17,7 @@ Never post account credentials or API keys in issues or pull requests.
 
 ## Quick start (Fedora / Silverblue)
 
-Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.16.x on PATH.
+Blueshell builds inside a Fedora 43 toolbox or natively on any Linux distribution with GTK4 and Libadwaita development libraries. The host needs Zig 0.17.x on PATH.
 
 ```sh
 # One-time: create the build toolbox
@@ -26,9 +26,9 @@ toolbox enter finupdate
 sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel \
     meson gtk4-devel gobject-introspection-devel
 
-# Zig 0.16.x (run on the host — $HOME is shared)
-curl -L https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz | tar xJ -C ~/.local/
-ln -sf ~/.local/zig-x86_64-linux-0.16.0/zig ~/.local/bin/zig
+# Zig 0.17.x (run on the host — $HOME is shared)
+curl -L https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz | tar xJ -C ~/.local/
+ln -sf ~/.local/zig-x86_64-linux-0.17.0/zig ~/.local/bin/zig
 ```
 
 Build the GTK app:
@@ -51,7 +51,7 @@ For release builds add `-Doptimize=ReleaseFast`.
 For native builds outside of Fedora/Silverblue toolboxes:
 
 - Install the distribution-specific packages listed in [README.md](README.md#dependencies-by-distribution) (Ubuntu/Debian `apt`, Arch `pacman`, openSUSE `zypper`).
-- Ensure `blueprint-compiler` is version 0.16 or newer.
+- Ensure `blueprint-compiler` is version 0.20 or newer.
 - If your distribution does not package `gtk4-layer-shell`, build with `-fno-sys=gtk4-layer-shell` to compile the bundled version.
 - Build directly: `zig build -Dapp-runtime=gtk` (optionally `-fno-sys=gtk4-layer-shell`).
 
@@ -354,13 +354,14 @@ The following workflows are actively maintained and run in the `tuna-os/blueshel
 | --- | --- | --- | --- |
 | **ptyxis-tests** | `ptyxis-tests.yml` | Push (`ptyxis-port`), PR, dispatch | **Primary CI gate**. Runs Zig formatting (`zig fmt --check`), unit & integration tests (`config_bridge`, `profile_store`, `preferences_logic`, `agent_monitor`, shell integration/flatpak host), vendored `ptyxis-agent` meson tests, headless UI smoke test (`test/ui/smoke.sh`), and captures screenshot walkthroughs (`test/ui/walkthrough.sh`). On push to `ptyxis-port`, commits walkthrough shots to the `screenshots` branch. |
 | **Blueshell Flatpak** | `ghostty-ptyxis.yml` | Push (`ptyxis-port`), dispatch | Builds the standalone Flatpak bundle (`blueshell.flatpak`) using `flatpak-builder` in GNOME 48 container and uploads it as an artifact. |
-| **Publish Flatpak** | `publish-flatpak.yml` | Push (`ptyxis-port`, `v*` tags), dispatch | Native multi-arch build (`x86_64` on `ubuntu-24.04`, `aarch64` on `ubuntu-24.04-arm`). Pushes OCI image to GHCR (`ghcr.io/tuna-os/blueshell`), and exports per-arch `/app` tarballs for the release, which FlatPark repackages (`org.tunaos.blueshell`). Nothing is published to the tuna-os Flatpak remote. |
+| **Publish Flatpak** | `publish-flatpak.yml` | Push (`ptyxis-port`, `v*` tags), dispatch | Native multi-arch build (`x86_64` on `ubuntu-24.04`, `aarch64` on `ubuntu-24.04-arm`). Pushes OCI image to GHCR (`ghcr.io/tuna-os/blueshell`), and exports per-arch `/app` tarballs for the release, which FlatPark repackages (`org.tunaos.blueshell`). Nothing is published to the tuna-os Flatpak remote. A leading `provenance` job derives the upstream Ghostty base from the tree and the release jobs fail unless the notes and sidecar match it (`release-provenance.py`, ROADMAP Gate 2). |
 | **Publish Ghostty Flatpak** | `publish-ghostty-flatpak.yml` | Cron (Sundays 05:00 UTC), dispatch, PR (paths: `flatpak/ghostty-stock/**`) | Builds stock upstream Ghostty (`com.mitchellh.ghostty`) pinned at a known-good commit. Schedule and PR runs only validate the build. A dispatch with `release-tarballs` publishes the `/app` tarballs that FlatPark repackages. Nothing goes to the old TunaOS Flatpak remote. |
 | **upstream-sync** | `upstream-sync.yml` | Cron (Mondays 09:00 UTC), dispatch | Rebase automation onto `ghostty-org/ghostty:main`. If clean rebase succeeds, opens a sync PR; if conflicts arise, files an issue with conflict hotspots and commit range. See [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md). |
 | **Actions Security** | `actions-security.yml` | PR, Push (`ptyxis-port`) | Verifies `.github/workflows/actions.lock` and runs zizmor over the workflows; both fail the run on a finding. |
 | **Clean Artifacts** | `clean-artifacts.yml` | Cron (Daily 00:00 UTC), dispatch | Prunes workflow run artifacts older than 1 week to conserve repository storage. |
+| **Autorelease** | `autorelease.yml` | Cron (Daily 08:23 UTC), dispatch | Releases the newest green `ptyxis-port` build when a shipped path changed since the last `v*` tag: tags it `v<build.zig.zon version>.<N>` (v1.3.1.1, v1.3.1.2, ...) and publishes that publish-flatpak run's bundles and tarballs, which FlatPark picks up. Requires `test.yml` green on the same commit; does not rebuild. |
 | **Unreleased fixes** | `unreleased-fixes.yml` | Cron (Daily 06:37 UTC), dispatch | Fails when a security fix has been on `ptyxis-port` for more than 7 days and no release tag carries it: `v*` for Blueshell, `ghostty-*` for stock Ghostty. Reads commit titles and tags only; it releases nothing. |
-| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.16 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
+| **zig-test** | `zig-test.yml` | PR | Runs `zig build test` (full suite) on Ubuntu with the GTK/libadwaita and blueprint-compiler 0.20 toolchain, pinned to the `build.zig.zon` minimum Zig version. |
 | **upstream-tests** | `upstream-tests.yml` | PR (`upstream-sync/*` or `upstream-sync` label), Cron (Mondays 12:00 UTC), dispatch | Runs the feasible Linux/GTK subset of upstream `test.yml` on GitHub-hosted Ubuntu runners (`test-core`, `test-gtk` X11/Wayland matrix, `build-linux-arm64`, and `test-lib-vt` including CMake, pkg-config, `distcheck`, `pkg/wuffs`, fuzzer build, `zig fmt --check .`, and report-only `esctest`). |
 
 ### Inherited Upstream Workflows
@@ -398,7 +399,7 @@ These workflows are inherited from upstream Ghostty (`ghostty-org/ghostty`). Mos
    - Follow the principle of least privilege. Declare explicit top-level `permissions:` blocks in workflow files.
    - Workflows opening issues or PRs (like `upstream-sync.yml`) require `contents: write`, `pull-requests: write`, and `issues: write`.
 4. **Zig Versions**:
-   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.16.0`).
+   - Ensure the Zig toolchain in CI matches the `minimum_zig_version` specified in `build.zig.zon` (currently `0.17.0`).
 
 ### Troubleshooting Common CI Failures
 
@@ -458,7 +459,7 @@ here:
 Building Ghostty from a Git checkout on Linux requires some additional
 dependencies:
 
-- `blueprint-compiler` (version 0.16.0 or newer)
+- `blueprint-compiler` (version 0.20.0 or newer)
 
 ### macOS
 

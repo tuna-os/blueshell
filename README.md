@@ -56,6 +56,13 @@ from FlatPark with `flatpak install --reinstall flatpark org.tunaos.blueshell`.
 The app is listed on [tunaos.org](https://tunaos.org/) alongside the other
 TunaOS apps.
 
+### Which upstream fixes does this build have?
+
+Blueshell is a rebase-based fork, so the release notes are the answer. The
+**Build provenance** section of a release records the upstream Ghostty base
+commit, the fork commit, and the fork branch. It is generated from the build's
+git tree and verified by the release workflow, not typed by hand.
+
 ### Flatpak bundle — direct download
 
 The same builds are attached to the rolling
@@ -75,6 +82,15 @@ flatpak install --user --reinstall blueshell-aarch64.flatpak
 Bundles installed this way don't auto-update — re-run the commands, or use the
 remote above.
 
+Every release's notes name the exact upstream Ghostty commit the build is
+rebased on, so you can see which upstream fixes it contains:
+
+- [`tip`](https://github.com/tuna-os/blueshell/releases/tag/tip) (rolling) and
+  each [`v*` release](https://github.com/tuna-os/blueshell/releases) have a
+  **Build provenance** section and a `blueshell-*-provenance.json` asset.
+- The upstream base links to the upstream commits that have landed since it.
+  [`ROADMAP.md`](ROADMAP.md) Gate 2 explains the release contract.
+
 ### Flatpak — build from source
 
 ```sh
@@ -83,7 +99,7 @@ flatpak-builder --install --user build-dir flatpak/org.tunaos.blueshell.yml
 
 ### Build from source
 
-Requires Zig 0.16.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
+Requires Zig 0.17.x (or the minimum version declared in `build.zig.zon`) and the GTK4/Libadwaita development stack.
 
 #### Dependencies by distribution
 
@@ -96,7 +112,7 @@ sudo dnf install blueprint-compiler gtk4-layer-shell-devel libadwaita-devel meso
 ```sh
 sudo apt install libgtk-4-dev libadwaita-1-dev blueprint-compiler meson gettext libxml2-utils
 ```
-*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.16 or newer (on older distros, clone from upstream or install via pip/flatpak).
+*Note for Ubuntu/Debian:* If `libgtk4-layer-shell-dev` is not packaged in your release (e.g. Ubuntu 24.04), add `-fno-sys=gtk4-layer-shell` to the `zig build` command to build the vendored copy. Also ensure `blueprint-compiler` is version 0.20 or newer (on older distros, clone from upstream or install via pip/flatpak).
 
 **Arch Linux:**
 ```sh
@@ -112,7 +128,7 @@ sudo zypper install gtk4-devel libadwaita-devel blueprint-compiler meson
 #### Building
 
 ```sh
-# Download Zig 0.16.x from https://ziglang.org/download/ and put on PATH
+# Download Zig 0.17.x from https://ziglang.org/download/ and put on PATH
 
 git clone https://github.com/tuna-os/blueshell
 cd blueshell

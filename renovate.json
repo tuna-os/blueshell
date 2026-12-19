@@ -1,16 +1,28 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    "local>tuna-os/.github:throttle"
+    "local>tuna-os/.github"
+  ],
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The upstream Ghostty release that flatpak/ghostty-stock builds.",
+      "managerFilePatterns": ["/^flatpak/ghostty-stock/com\\.mitchellh\\.ghostty\\.yml$/"],
+      "matchStrings": [
+        "tag: (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\n\\s+commit: (?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "ghostty-org/ghostty",
+      "datasourceTemplate": "github-tags"
+    }
   ],
   "packageRules": [
     {
-      "description": "Wait 7 days before taking a new action release (supply-chain cooldown).",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "minimumReleaseAge": "7 days"
+      "matchDepNames": ["ghostty-org/ghostty"],
+      "automerge": false,
+      "prBodyNotes": [
+        "Do the steps in the header of flatpak/ghostty-stock/dependencies.yml before this merges: refresh the two vendored files (dependencies.yml and zig-packages.json), check each file in flatpak/ghostty-stock/patches, and check the app in a VM without GPU passthrough (#225)."
+      ]
     }
   ]
 }
