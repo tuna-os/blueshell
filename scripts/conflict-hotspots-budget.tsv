@@ -9,9 +9,9 @@
 3	.github/pinact.yml
 8	.github/workflows/clean-artifacts.yml
 15	.github/workflows/flatpak.yml
-19	.github/workflows/milestone.yml
-20	.github/workflows/nix.yml
-17	.github/workflows/publish-tag.yml
+31	.github/workflows/milestone.yml
+23	.github/workflows/nix.yml
+20	.github/workflows/publish-tag.yml
 106	.github/workflows/release-tag.yml
 317	.github/workflows/release-tip.yml
 21	.github/workflows/snap.yml
@@ -25,7 +25,7 @@
 4	.gitignore
 4	AGENTS.md
 237	CONTRIBUTING.md
-415	HACKING.md
+417	HACKING.md
 483	README.md
 8	build.zig.zon
 5	flatpak/com.mitchellh.ghostty-debug.yml
