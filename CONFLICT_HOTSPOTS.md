@@ -441,7 +441,8 @@ to `FORK_AGENTS.md` (fork-owned), which holds Blueshell's issue/PR rules and
 the `## Working alongside Hive` section. The only other patch is upstream's
 FreeBSD VM test line.
 
-**Why it can break:** Upstream updates agent instructions or formatting.
+**Why it can break:** Upstream updates agent instructions or formatting, or
+appends its own section at the end of the file.
 
 **Resolution recipe:** Take upstream's text, then keep our pointer line to
 `FORK_AGENTS.md`. Never put fork rules back into `AGENTS.md`.
@@ -482,7 +483,9 @@ notes at the top; incorporate any upstream build system updates below.
 
 **What we changed:** Complete rebranding from Ghostty to Blueshell: title,
 description, screenshots, container integration features, Flatpak installation
-commands from the TunaOS repository, and development instructions.
+commands from the TunaOS repository, and development instructions. Also a
+"Which upstream fixes does this build have?" pointer to the release provenance
+section and the roadmap's release contract (blueshell#296).
 
 **Why it can break:** Upstream rewrites README badges, download links, or
 feature matrices.
