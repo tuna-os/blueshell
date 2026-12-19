@@ -1,0 +1,85 @@
+From ce988a8d63e1189391353c8424af449fbb92ea92 Mon Sep 17 00:00:00 2001
+From: Leorize <leorize+oss@disroot.org>
+Date: Sat, 5 Dec 2026 00:06:54 -0700
+Subject: [PATCH 1/2] flatpak: fix FD passing to host command
+
+The `{uh}` type refers to the index of the entry in the FD array, and
+not the FD number itself.
+
+This went unnoticed as the flatpak portal did not use the provided
+mapping and simply matched FDs directly to the same indices attached
+alongside the D-Bus message. Newer versions of flatpak now uses the
+mapping correctly, which revealed this bug.
+
+Ref: https://github.com/flatpak/flatpak/commit/e1836516e1a974c0efa6bf57f742c1bad0e76081
+Fixes https://github.com/ghostty-org/ghostty/discussions/15482
+---
+ src/os/flatpak.zig | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/src/os/flatpak.zig b/src/os/flatpak.zig
+index 004a501bd07..b4f7315f3b3 100644
+--- a/src/os/flatpak.zig
++++ b/src/os/flatpak.zig
+@@ -347,9 +347,9 @@ pub const FlatpakHostCommand = struct {
+         // Build our arguments for the file descriptors.
+         const fd_builder = gio_c.g_variant_builder_new(gio_c.G_VARIANT_TYPE("a{uh}"));
+         defer gio_c.g_variant_builder_unref(fd_builder);
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 0), self.stdin);
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 1), self.stdout);
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 2), self.stderr);
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 0), @as(c_int, 0));
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 1), @as(c_int, 1));
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 2), @as(c_int, 2));
+ 
+         // Build our env vars
+         const env_builder = gio_c.g_variant_builder_new(gio_c.G_VARIANT_TYPE("a{ss}"));
+
+From b8149735989ed4d125750846ee86fb9624e0aa0f Mon Sep 17 00:00:00 2001
+From: Leorize <leorize+oss@disroot.org>
+Date: Sun, 6 Dec 2026 19:08:09 -0700
+Subject: [PATCH 2/2] name the indices
+
+---
+ src/os/flatpak.zig | 15 +++++++++------
+ 1 file changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/src/os/flatpak.zig b/src/os/flatpak.zig
+index b4f7315f3b3..0b795eb39ce 100644
+--- a/src/os/flatpak.zig
++++ b/src/os/flatpak.zig
+@@ -331,15 +331,18 @@ pub const FlatpakHostCommand = struct {
+         // Our list of file descriptors that we need to send to the process.
+         const fd_list = gio_c.g_unix_fd_list_new();
+         defer gio_c.g_object_unref(fd_list);
+-        if (gio_c.g_unix_fd_list_append(fd_list, self.stdin, &err) < 0) {
++        const stdin_id = gio_c.g_unix_fd_list_append(fd_list, self.stdin, &err);
++        if (stdin_id < 0) {
+             log.warn("error adding fd: {s}", .{err.?.*.message});
+             return Error.FlatpakSetupFail;
+         }
+-        if (gio_c.g_unix_fd_list_append(fd_list, self.stdout, &err) < 0) {
++        const stdout_id = gio_c.g_unix_fd_list_append(fd_list, self.stdout, &err);
++        if (stdout_id < 0) {
+             log.warn("error adding fd: {s}", .{err.?.*.message});
+             return Error.FlatpakSetupFail;
+         }
+-        if (gio_c.g_unix_fd_list_append(fd_list, self.stderr, &err) < 0) {
++        const stderr_id = gio_c.g_unix_fd_list_append(fd_list, self.stderr, &err);
++        if (stderr_id < 0) {
+             log.warn("error adding fd: {s}", .{err.?.*.message});
+             return Error.FlatpakSetupFail;
+         }
+@@ -347,9 +350,9 @@ pub const FlatpakHostCommand = struct {
+         // Build our arguments for the file descriptors.
+         const fd_builder = gio_c.g_variant_builder_new(gio_c.G_VARIANT_TYPE("a{uh}"));
+         defer gio_c.g_variant_builder_unref(fd_builder);
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 0), @as(c_int, 0));
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 1), @as(c_int, 1));
+-        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 2), @as(c_int, 2));
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 0), stdin_id);
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 1), stdout_id);
++        gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 2), stderr_id);
+ 
+         // Build our env vars
+         const env_builder = gio_c.g_variant_builder_new(gio_c.G_VARIANT_TYPE("a{ss}"));

@@ -128,7 +128,11 @@ jobs:
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
         with:
           manifest-path: ${{ env.MANIFEST }}
-          cache-key: flatpak-publish-${{ github.sha }}-${{ matrix.arch }}
+          # Stable manifest-hash key, save only on the default branch
+          # (#316): keying on github.sha saved a fresh full copy per
+          # commit per arch; tag/dispatch runs now restore only.
+          cache-key: flatpak-publish-${{ matrix.arch }}-${{ hashFiles('flatpak/org.tunaos.blueshell.yml', 'flatpak/zig-packages.json') }}
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ptyxis-port' }}
           bundle: blueshell-${{ matrix.arch }}.flatpak
           upload-artifact: false
           arch: ${{ matrix.arch }}

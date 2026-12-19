@@ -88,7 +88,7 @@ pub fn applyToSurface(surface: *CoreSurface, id: []const u8) !void {
     // per-surface palette looks right in both light and dark mode.
     const bytes = try buildApplySequences(
         alloc,
-        variantFor(p, Application.default().colorScheme()),
+        variantFor(p, Application.default().currentColorScheme()),
     );
     // Ownership moves to the termio thread, which frees after parsing.
     surface.io.queueMessage(.{ .inject_output = .{
