@@ -214,7 +214,7 @@ new-tab async, this will need a signal handler on
 
 ---
 
-## `src/apprt/gtk/ui/1.5/window.blp` — MEDIUM risk
+## `src/apprt/gtk/ui/1.4/window.blp` — MEDIUM risk
 
 **What we changed:**
 
@@ -357,7 +357,7 @@ issue.
 
 ---
 
-## `src/apprt/gtk/class/tab.zig` + `src/apprt/gtk/ui/1.5/tab.blp` — MEDIUM risk
+## `src/apprt/gtk/class/tab.zig` + `src/apprt/gtk/ui/1.0/tab.blp` — MEDIUM risk
 
 **What we added:**
 
@@ -389,32 +389,27 @@ re-exports.
 
 ---
 
-## `src/build/docker/debian/Dockerfile` — LOW risk
+## `src/apprt/gtk/desktop_notifications.zig` — LOW risk
 
-**What we added:** Checksum verification of the downloaded Zig
-toolchain tarball (blueshell#41) — a per-architecture `sha256sum -c`
-against a pinned digest before extraction, replacing an unauthenticated
-`curl` + `tar`.
+**What we changed:** The fallback notification title is `Blueshell` (not
+`Ghostty`) and the icon is `org.tunaos.blueshell`. Upstream moved
+desktop notifications into this file in the 2026-12-04 sync; before that
+the same branding lived in `Surface.sendDesktopNotification`.
 
-**Why it can break:** Upstream bumping the pinned Zig version (via
-`build.zig.zon`'s `minimum_zig_version`) needs a matching digest update
-here, or the build fails closed on a checksum mismatch.
-
-**Resolution recipe:** Preserve the `case`/checksum block after the
-`ZIG_VERSION` extraction, keep `curl -fsSL` (fail-closed, silent) in
-place of upstream's bare `curl -L`, and update the `x86_64`/`aarch64`
-SHA-256 pins if upstream's Zig version changed.
+**Resolution recipe:** Take upstream's logic, then re-apply the two
+branding strings.
 
 ---
 
-## `src/build/docker/lib-c-docs/Dockerfile` — LOW risk
+## `.github/workflows/lib-docs.yml` + `.github/workflows/release-lib-vt.yml` — LOW risk
 
-**What we added:** Digest-pin the `archlinux:latest` base image
-(blueshell#28) — `archlinux` is a rolling release, so a mutable tag lets
-the same commit build a different image on every run.
+**What we changed:** Nothing; we deliberately do not carry these. They
+are upstream's libghostty-vt docs/release pipelines (Vercel, signing
+secrets) and do not apply to Blueshell. They first appeared in the
+2026-12-04 sync.
 
-**Resolution recipe:** Retain the `@sha256:...` digest pin on the
-`FROM --platform=linux/amd64 archlinux ...` line.
+**Resolution recipe:** On a merge or rebase they arrive as new files;
+drop them (`git rm`) and keep the budget entry deleting them.
 
 ---
 
@@ -441,15 +436,15 @@ upstream's `-dev` version, or the next tagged Flatpak build aborts.
 
 ## `AGENTS.md` — LOW risk
 
-**What we changed:** In "Issue and PR Guidelines", adjusted agent guidance
-to allow issues and PRs in `tuna-os/blueshell` (including upstream-sync PRs
-against `ptyxis-port`), while explicitly reminding agents never to open issues
-or PRs against upstream `ghostty-org/ghostty`.
+**What we changed:** Added one pointer line under "Issue and PR Guidelines"
+to `FORK_AGENTS.md` (fork-owned), which holds Blueshell's issue/PR rules and
+the `## Working alongside Hive` section. The only other patch is upstream's
+FreeBSD VM test line.
 
 **Why it can break:** Upstream updates agent instructions or formatting.
 
-**Resolution recipe:** Retain Blueshell's repository-specific PR rules under
-`## Issue and PR Guidelines`.
+**Resolution recipe:** Take upstream's text, then keep our pointer line to
+`FORK_AGENTS.md`. Never put fork rules back into `AGENTS.md`.
 
 ---
 
@@ -471,7 +466,9 @@ or PRs against upstream `ghostty-org/ghostty`.
 **What we changed:** Rewrote the top half for Blueshell development:
 introduced the `ptyxis-port` branch, building with GTK/libadwaita and Ptyxis
 agent dependencies, the testing architecture, and the contribute-compute appeal,
-while delegating the remainder to upstream's developer guide.
+while delegating the remainder to upstream's developer guide. The CI workflow
+tables carry one row per fork workflow (scripts/check-conflict-hotspots.sh
+requires it), such as Autorelease.
 
 **Why it can break:** Upstream updates build commands, dependencies, or
 document layout.
@@ -659,6 +656,22 @@ test block.
 
 **Resolution recipe:** keep the import; drop it if upstream absorbs the
 worker-lifecycle tests.
+
+---
+
+## `src/os/flatpak.zig` — LOW risk
+
+**What we changed:** backported ghostty-org/ghostty commit `e92100b`
+("flatpak: fix FD passing to host command", fixes ghostty#15496). The
+`{uh}` values now carry the `g_unix_fd_list_append` indices instead of
+the raw fd numbers, which flatpak 1.18.5+ honours.
+
+**Why it can break:** unlikely. Upstream has the identical change, so the
+next weekly rebase should absorb it and drop this hotspot. Blueshell's
+Flatpak cannot spawn a shell from its own sandbox without it.
+
+**Resolution recipe:** drop this patch once the upstream base contains
+`e92100b`; keep it until then so the published Flatpak stays usable.
 
 ---
 

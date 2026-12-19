@@ -39,5 +39,9 @@ jobs:
         with:
           bundle: blueshell.flatpak
           manifest-path: flatpak/org.tunaos.blueshell.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+          # Stable manifest-hash key, save only on the default branch
+          # (#316): keying on github.sha saved a fresh full copy of the
+          # builder state on every commit. PR/dispatch runs restore.
+          cache-key: flatpak-builder-${{ hashFiles('flatpak/org.tunaos.blueshell.yml', 'flatpak/zig-packages.json') }}
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ptyxis-port' }}
           upload-artifact: true
