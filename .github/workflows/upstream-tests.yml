@@ -48,14 +48,14 @@ jobs:
             libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
             libxml2-utils python3-gi pandoc
 
-      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+      - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
         run: |
           git init "$HOME/blueprint-compiler"
           cd "$HOME/blueprint-compiler"
           git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
           fetched=0
           for attempt in 1 2 3 4; do
-            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+            if git fetch --depth 1 origin aa5298cc1677cf855bd61f9671607362bd203f4f; then
               fetched=1
               break
             fi
@@ -67,7 +67,7 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
           #!/bin/sh
-          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          if [ "\$1" = "--version" ]; then echo 0.20.0; exit 0; fi
           exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
           EOF
           chmod +x "$HOME/.local/bin/blueprint-compiler"
@@ -145,14 +145,14 @@ jobs:
             libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
             libxml2-utils python3-gi
 
-      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+      - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
         run: |
           git init "$HOME/blueprint-compiler"
           cd "$HOME/blueprint-compiler"
           git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
           fetched=0
           for attempt in 1 2 3 4; do
-            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+            if git fetch --depth 1 origin aa5298cc1677cf855bd61f9671607362bd203f4f; then
               fetched=1
               break
             fi
@@ -164,7 +164,7 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
           #!/bin/sh
-          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          if [ "\$1" = "--version" ]; then echo 0.20.0; exit 0; fi
           exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
           EOF
           chmod +x "$HOME/.local/bin/blueprint-compiler"
@@ -230,14 +230,14 @@ jobs:
             libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
             libxml2-utils python3-gi
 
-      - name: Install blueprint-compiler 0.16 (Ubuntu 24.04 ships 0.12)
+      - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
         run: |
           git init "$HOME/blueprint-compiler"
           cd "$HOME/blueprint-compiler"
           git remote add origin https://gitlab.gnome.org/GNOME/blueprint-compiler.git
           fetched=0
           for attempt in 1 2 3 4; do
-            if git fetch --depth 1 origin be7beddc5201b1f5a5af517077dbc7c5390ecce1; then
+            if git fetch --depth 1 origin aa5298cc1677cf855bd61f9671607362bd203f4f; then
               fetched=1
               break
             fi
@@ -249,7 +249,7 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           cat > "$HOME/.local/bin/blueprint-compiler" <<EOF
           #!/bin/sh
-          if [ "\$1" = "--version" ]; then echo 0.16.0; exit 0; fi
+          if [ "\$1" = "--version" ]; then echo 0.20.0; exit 0; fi
           exec python3 "$HOME/blueprint-compiler/blueprint-compiler.py" "\$@"
           EOF
           chmod +x "$HOME/.local/bin/blueprint-compiler"
