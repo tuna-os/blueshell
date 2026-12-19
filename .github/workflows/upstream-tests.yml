@@ -11,6 +11,13 @@ name: upstream-tests
 # See ROADMAP.md (Gate 1: "Drift is detected, not just conflicted") and
 # issue #295 for the full upstream job inventory and blockers.
 
+# Sync PRs are opened with GITHUB_TOKEN, which never triggers pull_request
+# workflows, so upstream-sync.yml dispatches this workflow on the sync branch
+# (workflow_dispatch). The pull_request trigger covers manually opened or
+# relabelled sync PRs.
+#
+# Blocked upstream jobs: see UPSTREAM_TESTS.md.
+
 on:
   pull_request:
     branches: [ptyxis-port]
@@ -39,6 +46,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
           persist-credentials: false
 
       - name: Install GTK/libadwaita & docs toolchain
@@ -136,6 +145,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
           persist-credentials: false
 
       - name: Install GTK/libadwaita toolchain
@@ -221,6 +232,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
           persist-credentials: false
 
       - name: Install GTK/libadwaita toolchain
@@ -288,6 +301,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
           persist-credentials: false
 
       - name: Install toolchain
