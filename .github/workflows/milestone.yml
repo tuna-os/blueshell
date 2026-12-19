@@ -1,3 +1,4 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty.
 # Description:
 #   - Add milestone to a merged PR automatically
 #   - Add milestone to a closed issue that has a merged PR fix (if any)
@@ -6,8 +7,10 @@ name: Milestone Action
 on:
   issues:
     types: [closed]
-  pull_request_target:  # zizmor: ignore[dangerous-triggers] no PR code is checked out or run; the job only sets milestones through the API
-    types: [closed]
+  # pull_request_target disabled (#297): it fails with startup_failure here and
+  # the repo has no milestones. Kept commented for rebase cleanliness.
+  # pull_request_target:
+  #   types: [closed]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -20,7 +23,7 @@ jobs:
   update-milestone:
     # Ignore bot-authored pull requests (dependabot, app bots, etc)
     # and CI-only PRs.
-    if: github.event_name == 'issues' || (github.event.pull_request.user.type != 'Bot' && !startsWith(github.event.pull_request.title, 'ci:'))
+    if: github.repository == 'ghostty-org/ghostty' && (github.event_name == 'issues' || (github.event.pull_request.user.type != 'Bot' && !startsWith(github.event.pull_request.title, 'ci:')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     name: Milestone Update

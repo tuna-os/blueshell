@@ -553,10 +553,12 @@ at `org.tunaos.blueshell`.
 
 **What we changed:** Switched `runs-on` from upstream's custom
 `namespace-profile-ghostty-sm` to standard GitHub-hosted `ubuntu-latest`, added
-`timeout-minutes: 10`, and added PR concurrency group.
+`timeout-minutes: 10`, and added PR concurrency group. #297: disabled the
+`pull_request_target` trigger and guarded `update-milestone` to
+`ghostty-org/ghostty`.
 
 **Resolution recipe:** Retain `runs-on: ubuntu-latest`, timeout, and
-concurrency settings.
+concurrency settings, the commented-out trigger and the repository guard.
 
 ---
 
@@ -588,11 +590,20 @@ maintained rolling release packaging for Blueshell.
 
 ---
 
+Guard-only edits (#297): a header comment on `flatpak.yml`, `nix.yml`,
+`publish-tag.yml`, `snap.yml`, `release-tag.yml`, `release-tip.yml` and
+`update-colorschemes.yml` says why the guarded upstream workflow is kept.
+Keep the comments on conflict; they are the inventory.
+
+---
+
 ## `.github/workflows/test.yml` — MEDIUM risk
 
 **What we changed:** Switched runners from custom Namespace profiles to
 standard GitHub-hosted `ubuntu-latest`, updated `cachix/install-nix-action` pins,
-and bypassed macOS signing and upstream secret-dependent jobs.
+and bypassed macOS signing and upstream secret-dependent jobs. #297: the
+`required` aggregate job is guarded with
+`github.repository == 'ghostty-org/ghostty' && always()`.
 
 **Why it can break:** Upstream frequently updates `test.yml` test matrices,
 dependencies, or runner configurations.

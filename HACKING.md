@@ -372,13 +372,15 @@ These workflows are inherited from upstream Ghostty (`ghostty-org/ghostty`). Mos
 | **Test** | `test.yml` | Push, PR, dispatch | **Dormant / Skipped** | Upstream's comprehensive matrix (50+ jobs across macOS, Linux, Windows, WASM). Gated by `if: github.repository == 'ghostty-org/ghostty'` and relies on Namespace Cloud runners (`namespace-profile-ghostty-*`). Blueshell uses `ptyxis-tests.yml` instead. |
 | **Nix** | `nix.yml` | Push, PR | **Failing / Inactive** | Runs on `namespace-profile-ghostty-sm`. Blueshell ships as a Flatpak, not a Nix package. |
 | **Vouch (5 workflows)** | `vouch-check-issue.yml`<br>`vouch-check-pr.yml`<br>`vouch-manage-by-discussion.yml`<br>`vouch-manage-by-issue.yml`<br>`vouch-sync-codeowners.yml` | Issue, PR, discussion, schedule | **Non-functional** | Upstream's anti-spam vouch bot (`mitchellh/vouch`). Requires GitHub App secrets `VOUCH_APP_ID` and `VOUCH_APP_PRIVATE_KEY` which are not provisioned in `tuna-os`. Fails immediately when issues or PRs are opened/commented. |
-| **Milestone Action** | `milestone.yml` | Closed issues / PRs | **Inactive** | Auto-assigns milestones upon PR merge or issue closure. Harmless but no milestones are currently configured in Blueshell. |
+| **Milestone Action** | `milestone.yml` | Closed issues | **Guarded** | Guarded to `ghostty-org/ghostty`; its `pull_request_target` trigger is disabled (it failed with `startup_failure` and the repo has no milestones). |
 | **Flatpak (upstream)** | `flatpak.yml` | Dispatch | **Unused** | Gated to `ghostty-org/ghostty` with upstream runner matrix. Superseded by `ghostty-ptyxis.yml` and `publish-flatpak.yml`. |
 | **Snap** | `snap.yml` | Dispatch | **Unused** | Upstream Snap packaging; requires Namespace Cloud runners and build artifacts from upstream `test.yml`. |
 | **Release Tag** | `release-tag.yml` | Dispatch | **Unused** | Upstream macOS release pipeline (Apple notarization, Sparkle appcast, Sentry, Cloudflare R2). Tag push trigger was intentionally disabled in Blueshell; release packaging is handled by `publish-flatpak.yml`. |
 | **Publish Tagged Release** | `publish-tag.yml` | Dispatch | **Unused** | Upstream release deployer; runs on `namespace-profile-ghostty-sm`. |
 | **Release Tip** | `release-tip.yml` | Workflow run (`Test` on `main`), dispatch | **Unused** | Upstream nightly tip release pipeline triggered by completed upstream `Test` workflow on `main`. |
 | **Update colorschemes** | `update-colorschemes.yml` | Cron (Sundays 00:00 UTC), dispatch | **Dormant** | Gated to `ghostty-org/ghostty`; syncs iTerm2 color schemes. |
+
+Every inherited workflow above is either guarded with `if: github.repository == 'ghostty-org/ghostty'` and carries a header comment saying why it is kept (upstream rebase cleanliness, `UPSTREAM_SYNC.md`), or is the `vouch-*` set. `test.yml`'s `required` aggregate job is guarded too, so it no longer runs vacuously here. The `vouch-*` set is a separate maintainer decision (run it or remove it; see ROADMAP Gate 3) and is left untouched.
 
 ### CI Status Gates & Branch Protection
 

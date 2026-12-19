@@ -1,3 +1,5 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty;
+# upstream's nightly tip pipeline. Blueshell releases via publish-flatpak.yml.
 on:
   workflow_run:  # zizmor: ignore[dangerous-triggers] upstream Ghostty release job gated to ghostty-org; it builds the default branch, not PR code
     workflows: [Test]
