@@ -50,6 +50,6 @@ jobs:
         with:
           bundle: com.mitchellh.ghostty
           manifest-path: dist/flatpak/com.mitchellh.ghostty.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+          cache-key: flatpak-builder-${{ matrix.variant.arch }}-${{ hashFiles('dist/flatpak/com.mitchellh.ghostty.yml') }}
           arch: ${{ matrix.variant.arch }}
           verbose: true
