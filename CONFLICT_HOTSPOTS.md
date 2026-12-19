@@ -382,10 +382,12 @@ Zig signature — a mismatch here compiles and fails at runtime.
 ## `src/apprt/gtk/class.zig` — LOW risk
 
 **What we added:** one re-export line,
-`pub const ContainerClient = @import("class/container_client.zig").Client;`
+`pub const ContainerClient = @import("class/container_client.zig").Client;`,
+and two test-collection imports in the `test {}` block
+(`_ = @import("build/gresource.zig");` and `_ = @import("build/info.zig");`).
 
-**Resolution recipe:** re-add the line next to the other class
-re-exports.
+**Resolution recipe:** re-add the re-export line next to the other class
+re-exports, and keep the `test {}` imports.
 
 ---
 
@@ -536,9 +538,6 @@ here.
 
 **Resolution recipe:** Keep the top-level read-only `permissions` block when
 taking upstream changes to these workflows.
-
-`flatpak.yml` additionally passes `-Dapp-id=org.tunaos.blueshell` to the
-Flatpak build (#274); keep that when taking upstream changes.
 
 ---
 
@@ -743,3 +742,18 @@ test that names the application id.
 
 **Resolution recipe:** keep the Blueshell id; take upstream's other
 changes. Grep `nix/tests.nix` for `com.mitchellh.ghostty` afterwards.
+
+---
+
+## `nix/package.nix` — LOW risk
+
+**What we changed:** `installCheckPhase` globs
+`share/applications/org.tunaos.blueshell*.desktop` instead of
+`com.mitchellh.ghostty*.desktop` to match the installed desktop file
+name (1 line changed, 2 added+deleted).
+
+**Why it can break:** upstream edits `installCheckPhase` or changes
+the desktop file check.
+
+**Resolution recipe:** keep `org.tunaos.blueshell*.desktop`; take
+upstream's other changes.

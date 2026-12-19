@@ -153,6 +153,10 @@ pub fn main(init: std.process.Init) !void {
 /// specified by `icon_sizes` in `images/icons/`. They are asserted to exist
 /// by trying to access the file.
 fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
+    try writeIcons(io, writer);
+}
+
+fn writeIcons(io: ?std.Io, writer: *std.Io.Writer) !void {
     // Ghostty's artwork is not licensed to Blueshell, so it stays embedded
     // under the upstream icon name rather than Blueshell's application id.
     // Blueshell's own icon (org.tunaos.blueshell) comes from the installed
@@ -170,7 +174,7 @@ fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
         {
             const alias = std.fmt.comptimePrint("{d}x{d}", .{ size, size });
             const source = std.fmt.comptimePrint("images/gnome/{d}.png", .{size});
-            try cwd.access(io, source, .{});
+            if (io) |i| try cwd.access(i, source, .{});
             try writer.print(
                 \\    <file alias="{s}/apps/{s}.png">{s}</file>
                 \\
@@ -183,7 +187,7 @@ fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
         {
             const alias = std.fmt.comptimePrint("{d}x{d}@2", .{ size, size });
             const source = std.fmt.comptimePrint("images/gnome/{d}.png", .{size * 2});
-            try cwd.access(io, source, .{});
+            if (io) |i| try cwd.access(i, source, .{});
             try writer.print(
                 \\    <file alias="{s}/apps/{s}.png">{s}</file>
                 \\
@@ -200,7 +204,7 @@ fn genIcons(io: std.Io, writer: *std.Io.Writer) !void {
     // "container-toolbox-symbolic") without touching the system theme.
     inline for (container_icons) |name| {
         const source = "src/apprt/gtk/icons/scalable/actions/" ++ name ++ ".svg";
-        try cwd.access(io, source, .{});
+        if (io) |i| try cwd.access(i, source, .{});
         try writer.print(
             \\    <file alias="scalable/actions/{s}.svg">{s}</file>
             \\
@@ -301,4 +305,19 @@ fn genUi(io: std.Io, writer: *std.Io.Writer) !void {
         \\  </gresource>
         \\
     );
+}
+
+test "gresource: blueshell prefix keeps upstream icon aliases" {
+    const testing = std.testing;
+
+    var buf: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer buf.deinit();
+
+    try writeIcons(null, &buf.writer);
+    const xml = buf.written();
+
+    try testing.expect(std.mem.indexOf(u8, xml, "<gresource prefix=\"/org/tunaos/blueshell/icons\">") != null);
+    try testing.expect(std.mem.indexOf(u8, xml, "alias=\"16x16/apps/com.mitchellh.ghostty.png\"") != null);
+    try testing.expect(std.mem.indexOf(u8, xml, "alias=\"512x512@2/apps/com.mitchellh.ghostty.png\"") != null);
+    try testing.expect(std.mem.indexOf(u8, xml, "org.tunaos.blueshell.png") == null);
 }

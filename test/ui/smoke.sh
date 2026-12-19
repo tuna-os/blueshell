@@ -64,4 +64,97 @@ done
 kill -9 "$runner" 2>/dev/null || true
 rm -f "$log"
 
-echo "SMOKE PASS: started, survived ${HOLD_SECS}s, terminated cleanly"
+# 4. Launch with single-instance enabled under Xvfb + private D-Bus and verify
+#    it registers under org.tunaos.blueshell(-debug) rather than upstream's
+#    com.mitchellh.ghostty, answers D-Bus introspection, and accepts +new-window.
+dbus_log="$XDG_CONFIG_HOME/dbus-smoke.log"
+# shellcheck disable=SC2016
+xvfb-run -a dbus-run-session -- bash -c '
+set -u
+bin="$1"
+log="$2"
+
+list_names() {
+    if command -v dbus-send >/dev/null 2>&1; then
+        dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+            --print-reply /org/freedesktop/DBus org.freedesktop.DBus.ListNames 2>/dev/null
+    elif command -v gdbus >/dev/null 2>&1; then
+        gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+            --method org.freedesktop.DBus.ListNames 2>/dev/null
+    else
+        echo "neither dbus-send nor gdbus is available" >&2
+        return 1
+    fi
+}
+
+introspect() {
+    local dest="$1" path="$2"
+    if command -v dbus-send >/dev/null 2>&1; then
+        dbus-send --session --dest="$dest" --type=method_call \
+            --print-reply "$path" org.freedesktop.DBus.Introspectable.Introspect >/dev/null
+    else
+        gdbus introspect --session --dest "$dest" --object-path "$path" >/dev/null
+    fi
+}
+
+"$bin" --gtk-single-instance=true >"$log" 2>&1 &
+app=$!
+cleanup() {
+    kill "$app" 2>/dev/null || true
+    for _ in $(seq 1 10); do
+        kill -0 "$app" 2>/dev/null || break
+        sleep 1
+    done
+    kill -9 "$app" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+app_id=""
+obj_path=""
+names=""
+for _ in $(seq 1 30); do
+    if ! kill -0 "$app" 2>/dev/null; then
+        echo "--- single-instance app log ---" >&2
+        cat "$log" >&2
+        exit 1
+    fi
+    names="$(list_names)" || exit 1
+    if printf "%s\n" "$names" | grep -q "org\.tunaos\.blueshell-debug"; then
+        app_id="org.tunaos.blueshell-debug"
+        obj_path="/org/tunaos/blueshell_debug"
+        break
+    elif printf "%s\n" "$names" | grep -q "org\.tunaos\.blueshell"; then
+        app_id="org.tunaos.blueshell"
+        obj_path="/org/tunaos/blueshell"
+        break
+    fi
+    sleep 0.5
+done
+
+if [ -z "$app_id" ]; then
+    echo "expected org.tunaos.blueshell(-debug) on session bus, saw:" >&2
+    printf "%s\n" "$names" >&2
+    echo "--- single-instance app log ---" >&2
+    cat "$log" >&2
+    exit 1
+fi
+
+if printf "%s\n" "$names" | grep -q "com\.mitchellh\.ghostty"; then
+    echo "unexpected upstream com.mitchellh.ghostty name on session bus:" >&2
+    printf "%s\n" "$names" >&2
+    exit 1
+fi
+
+introspect "$app_id" "$obj_path" || {
+    echo "D-Bus introspect failed for $app_id at $obj_path" >&2
+    exit 1
+}
+
+"$bin" +new-window >>"$log" 2>&1 || {
+    echo "+new-window IPC failed against $app_id" >&2
+    cat "$log" >&2
+    exit 1
+}
+' _ "$BIN" "$dbus_log" || fail "D-Bus / +new-window identity check failed"
+
+echo "SMOKE PASS: started, survived ${HOLD_SECS}s, verified D-Bus identity, terminated cleanly"

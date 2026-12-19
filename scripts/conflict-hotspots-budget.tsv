@@ -33,8 +33,8 @@
 180	src/Surface.zig
 4	src/apprt/embedded.zig
 4	src/apprt/gtk/Surface.zig
-44	src/apprt/gtk/build/gresource.zig
-1	src/apprt/gtk/class.zig
+67	src/apprt/gtk/build/gresource.zig
+3	src/apprt/gtk/class.zig
 2	src/apprt/gtk/class/Overrides.zig
 484	src/apprt/gtk/class/application.zig
 1	src/apprt/gtk/class/split_tree.zig
@@ -58,8 +58,9 @@
 154	src/apprt/gtk/ui/1.4/window.blp
 183	.github/workflows/lib-docs.yml
 1155	.github/workflows/release-lib-vt.yml
+2	nix/package.nix
 14	nix/tests.nix
-4	src/apprt/gtk/build/info.zig
+21	src/apprt/gtk/build/info.zig
 4	src/apprt/gtk/ipc/new_tab.zig
 4	src/apprt/gtk/ipc/new_window.zig
 4	src/apprt/gtk/ipc/toggle_quick_terminal.zig
