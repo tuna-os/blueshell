@@ -12,6 +12,8 @@ on:
   # notarization, Sentry, R2). Blueshell releases ship through
   # publish-flatpak.yml on version tags instead; leaving the tag trigger
   # on would run Apple's signing flow with absent secrets on every release.
+  # Kept guarded to ghostty-org/ghostty instead of deleted so weekly
+  # upstream-sync rebases stay clean (CONFLICT_HOTSPOTS.md).
 
 name: Release Tag
 

@@ -8,7 +8,7 @@
 2	.github/dependabot.yml
 3	.github/pinact.yml
 8	.github/workflows/clean-artifacts.yml
-9	.github/workflows/flatpak.yml
+15	.github/workflows/flatpak.yml
 19	.github/workflows/milestone.yml
 20	.github/workflows/nix.yml
 17	.github/workflows/publish-tag.yml
