@@ -73,9 +73,9 @@ without the other publishes drift.
 |---|---|
 | Review routing resolves | CODEOWNERS mapped to real owners, or reduced to the fork-owned paths (`preferences_window.zig`, `preferences_logic.zig`, `profile_store.zig`, `config_bridge.zig`, `test/ui/`, workflows) |
 | The branch is protected | Required checks on `ptyxis-port` — its ruleset blocks deletion and force-push but requires no status check, so the path to the public remote has no gate |
-| Governance is decided | The five `vouch-*` workflows are either made to run or removed. A half-wired governance mechanism is worse than an explicit BDFL line, and a working one would be a candidate answer to the org's open governance gap (`tunaos#1168`) |
+| Governance is decided | Done: `mitchellh/vouch` is not adopted. Governance is an explicit BDFL line: the maintainer decides and `.github/CODEOWNERS` routes risky paths to him. The five `vouch-*` workflows are guarded to `ghostty-org/ghostty` rather than deleted, for upstream-sync cleanliness. To adopt vouch later, remove the guards and provision a Vouch GitHub App (`VOUCH_APP_ID`, `VOUCH_APP_PRIVATE_KEY`) |
 | Entry points exist | Repository topics, a homepage link, and `good first issue` applied to work that qualifies — the labels exist and are unused |
-| Workflow inventory is honest | Every workflow runs, is guarded to `ghostty-org/ghostty` with a header comment saying why it is kept, or is deleted. Done for all but the five `vouch-*` workflows, which wait on the Governance row's decision. Inventory: HACKING.md, CI & GitHub Workflows |
+| Workflow inventory is honest | Every workflow runs, is guarded to `ghostty-org/ghostty` with a header comment saying why it is kept, or is deleted. Done, including the five `vouch-*` workflows (guarded per the Governance row). Inventory: HACKING.md, CI & GitHub Workflows |
 
 ## Upstreaming
 

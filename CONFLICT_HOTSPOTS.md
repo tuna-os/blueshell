@@ -618,10 +618,12 @@ action versions.
 **What we changed:** Switched `runs-on` from `namespace-profile-ghostty-xsm` to
 `ubuntu-latest`, added `timeout-minutes: 10`, updated
 `actions/create-github-app-token` to v3.3.0, and added a concurrency group to
-`vouch-check-pr.yml`.
+`vouch-check-pr.yml`. Added a two-line header comment (#297) and
+`if: github.repository == 'ghostty-org/ghostty'` on each file's single job:
+Blueshell does not use vouch (governance: BDFL).
 
 **Resolution recipe:** Retain `runs-on: ubuntu-latest`, `timeout-minutes`,
-concurrency, and updated action pins.
+concurrency, updated action pins, the header comment and the job `if:` guard.
 ---
 
 ## `src/apprt/gtk/class/Overrides.zig` — MEDIUM risk

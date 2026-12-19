@@ -1,3 +1,5 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty;
+# Blueshell does not use vouch (governance: BDFL, see ROADMAP Gate 3).
 on:
   discussion_comment:
     types: [created]
@@ -13,6 +15,7 @@ permissions:
 
 jobs:
   manage:
+    if: github.repository == 'ghostty-org/ghostty'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # `secrets` cannot be referenced in `if:` conditions at all, so mirror
