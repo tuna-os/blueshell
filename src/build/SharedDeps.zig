@@ -868,7 +868,7 @@ fn addGtk(
 
     {
         // Get our gresource c/h files and add them to our build.
-        const dist = gtkDistResources(b);
+        const dist = gtkDistResources(b, self.config.app_id);
         const translated = try translate_c.init(b, .{
             .source = .{ .includes = .{
                 .generated_name = "ghostty_gtk_resources_c.h",
@@ -1029,14 +1029,14 @@ var gtk_ng_resources: std.AutoHashMapUnmanaged(*std.Build, GtkResources) = .empt
 /// `GhosttyDist` calls it too. Each call used to build its own copy of the
 /// whole pipeline, and since Zig's cache hashes input *paths* as well as
 /// contents, the copies did not share results downstream.
-pub fn gtkDistResources(b: *std.Build) GtkResources {
+pub fn gtkDistResources(b: *std.Build, app_id: [:0]const u8) GtkResources {
     if (gtk_ng_resources.get(b)) |cached| return cached;
-    const resources = gtkDistResourcesUncached(b);
+    const resources = gtkDistResourcesUncached(b, app_id);
     gtk_ng_resources.put(b.allocator, b, resources) catch @panic("OOM");
     return resources;
 }
 
-fn gtkDistResourcesUncached(b: *std.Build) GtkResources {
+fn gtkDistResourcesUncached(b: *std.Build, app_id: [:0]const u8) GtkResources {
     const gresource = @import("../apprt/gtk/build/gresource.zig");
     const gresource_file_inputs = gresource.file_inputs;
 
@@ -1137,6 +1137,8 @@ fn gtkDistResourcesUncached(b: *std.Build) GtkResources {
     // not inputs: it names them relative to the `--sourcedir` below, so no
     // cache path ever appears in it.
     const gresource_xml = gresource_xml: {
+        const xml_opts = b.addOptions();
+        xml_opts.addOption([:0]const u8, "app_id", app_id);
         const xml_exe = b.addExecutable(.{
             .name = "generate_gresource_xml",
             .root_module = b.createModule(.{
@@ -1144,6 +1146,7 @@ fn gtkDistResourcesUncached(b: *std.Build) GtkResources {
                 .target = b.graph.host,
             }),
         });
+        xml_exe.root_module.addOptions("build_options", xml_opts);
         const xml_run = b.addRunArtifact(xml_exe);
 
         // Named in the XML by relative path; the program only `access`es them.
