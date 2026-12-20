@@ -3,7 +3,8 @@
 Upstream's `.github/workflows/test.yml` stays inherited and guarded to
 `ghostty-org/ghostty` (it needs `namespace-profile-*` runners, Cachix and
 `nix develop`). The fork-owned `.github/workflows/upstream-tests.yml` runs the
-feasible Linux/GTK subset on GitHub-hosted Ubuntu 24.04 runners. It runs on
+feasible Linux/GTK subset on GitHub-hosted runners (`ubuntu-26.04` for GTK jobs, since libadwaita >= 1.7
+is required; `ubuntu-24.04` for the non-GTK `test-lib-vt` job). It runs on
 `workflow_dispatch`,
 `pull_request` for `upstream-sync/*` heads or the `upstream-sync` label, and a
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
@@ -19,7 +20,7 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 |---|---|
 | `test`, `test-simd`, `test-sentry-linux`, `test-i18n`, `build-linux-libghostty`, `build-flatpak` | `upstream-tests.yml` `test-core` (default `zig build test` also in `zig-test.yml`) |
 | `test-gtk` | `test-gtk` (x11 × wayland matrix) |
-| `build-linux` | `ptyxis-tests.yml` (x86_64), `build-linux-arm64` |
+| `build-linux` | `ptyxis-tests.yml` (x86_64) |
 | `test-lib-vt`, `test-lib-vt-pkgconfig`, `build-cmake`, `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` (report-only), `zig-fmt` | `test-lib-vt` |
 
 ## Not run, with blockers
@@ -27,8 +28,11 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | Upstream job / step | Blocker |
 |---|---|
 | `zig build --system "$(realpath zig-pkg)"` step of `test` | needs the Nix/`zon2nix`-built `zig-pkg/`; replaced by `--fetch=all` |
-| `-fsys=simdutf` in `test-lib-vt-pkgconfig` | `libsimdutf-dev` is not packaged in Ubuntu 24.04 |
+| `-fsys=simdutf` in `test-lib-vt-pkgconfig` | `libsimdutf-dev` is not packaged in Ubuntu 24.04 (the `test-lib-vt` runner) |
 | `-fsys=gtk4-layer-shell` paths | `libgtk4-layer-shell-dev` is not packaged in Ubuntu 24.04; built with `-fno-sys=gtk4-layer-shell` |
+| `build-linux` aarch64 | no known GitHub-hosted arm64 runner image with libadwaita >= 1.7 (`ubuntu-24.04-arm` ships 1.5, which fails `gtk_blueprint_check`) |
+| `translations`, `blueprint-compiler`, `test-kaitai`, `valgrind`, `build-dist`, `test-debian-13`, `build-snap`, `trigger-snap`, `trigger-flatpak` | not yet ported; feasible follow-ups on Ubuntu (`valgrind`/`test-debian-13` need extra packages or a container; snap/flatpak triggers need upstream secrets) |
+| `build-examples-zig`, `build-examples-cmake`, `build-libghostty-vt`, `build-libghostty-vt-freestanding`, `-wasm`, `-features` | not yet ported; libghostty-vt packaging jobs, feasible follow-up (macOS/Windows/Android variants out of scope) |
 | macOS jobs (`test-macos`, `build-macos*`, Swift lint, xcframework) | no macOS runner; deliberately out of scope per ROADMAP |
 | Windows jobs | no Windows target; out of scope per ROADMAP |
 | Nix jobs (`nix-check`, `test-nix`, flake/`zon2nix` checks), Cachix jobs | need `nix develop` and `CACHIX_AUTH_TOKEN` |
