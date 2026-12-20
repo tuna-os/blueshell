@@ -12,9 +12,10 @@ name: upstream-tests
 # issue #295 for the full upstream job inventory and blockers.
 
 # Sync PRs are opened with GITHUB_TOKEN, which never triggers pull_request
-# workflows, so upstream-sync.yml dispatches this workflow on the sync branch
-# (workflow_dispatch). The pull_request trigger covers manually opened or
-# relabelled sync PRs.
+# workflows, so automatic sync PRs are covered by the weekly schedule and
+# manual workflow_dispatch. The pull_request trigger covers manually opened or
+# relabelled sync PRs. Per-sync-PR coverage (e.g. a workflow_run trigger) is
+# a follow-up.
 #
 # Blocked upstream jobs: see UPSTREAM_TESTS.md.
 

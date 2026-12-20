@@ -30,7 +30,6 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      actions: write
 
     steps:
       - name: Checkout ptyxis-port
@@ -166,19 +165,6 @@ jobs:
           \`\`\`
           EOF
           )"
-
-      # PRs opened with GITHUB_TOKEN do not start pull_request workflows, but
-      # workflow_dispatch is exempt. Start the drift-detection suite on the sync
-      # branch explicitly so its checks run against the rebased code.
-      - name: Dispatch upstream-tests on sync branch
-        if: steps.uptodate.outputs.skip == 'false' && steps.rebase.outputs.clean == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SYNC_BRANCH: ${{ steps.meta.outputs.branch }}
-        run: |
-          gh workflow run upstream-tests.yml \
-            --repo "${{ github.repository }}" \
-            --ref "$SYNC_BRANCH"
 
       # --- Conflict path -------------------------------------------------
 

@@ -4,9 +4,12 @@ Upstream's `.github/workflows/test.yml` stays inherited and guarded to
 `ghostty-org/ghostty` (it needs `namespace-profile-*` runners, Cachix and
 `nix develop`). The fork-owned `.github/workflows/upstream-tests.yml` runs the
 feasible Linux/GTK subset on GitHub-hosted Ubuntu 24.04 runners. It runs on
-`workflow_dispatch` (started by `upstream-sync.yml` on each sync branch),
+`workflow_dispatch`,
 `pull_request` for `upstream-sync/*` heads or the `upstream-sync` label, and a
-weekly Monday schedule that tests `ptyxis-port`. Superseded runs are cancelled.
+weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
+`upstream-sync.yml` use `GITHUB_TOKEN`, which never fires `pull_request`, so
+they are covered by the weekly run and manual dispatch (per-sync-PR coverage,
+e.g. via `workflow_run`, is a follow-up). Superseded runs are cancelled.
 
 Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 
