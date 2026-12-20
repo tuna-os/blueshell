@@ -74,12 +74,12 @@ test "info: blueshell application id and object path" {
 test "info: derives upstream ghostty and hyphenated ids from app-id option" {
     const testing = std.testing;
 
-    try testing.expectEqualStrings("com.mitchellh.ghostty", applicationId("com.mitchellh.ghostty", .fast));
-    try testing.expectEqualStrings("com.mitchellh.ghostty-debug", applicationId("com.mitchellh.ghostty", .debug));
-    try testing.expectEqualStrings("/com/mitchellh/ghostty", resourcePath("com.mitchellh.ghostty"));
-    try testing.expectEqualStrings("/com/mitchellh/ghostty", objectPath("com.mitchellh.ghostty", .fast));
-    try testing.expectEqualStrings("/com/mitchellh/ghostty_debug", objectPath("com.mitchellh.ghostty", .debug));
+    try testing.expectEqualStrings("com.mitchellh.ghostty", comptime applicationId("com.mitchellh.ghostty", .fast));
+    try testing.expectEqualStrings("com.mitchellh.ghostty-debug", comptime applicationId("com.mitchellh.ghostty", .debug));
+    try testing.expectEqualStrings("/com/mitchellh/ghostty", comptime resourcePath("com.mitchellh.ghostty"));
+    try testing.expectEqualStrings("/com/mitchellh/ghostty", comptime objectPath("com.mitchellh.ghostty", .fast));
+    try testing.expectEqualStrings("/com/mitchellh/ghostty_debug", comptime objectPath("com.mitchellh.ghostty", .debug));
 
-    try testing.expectEqualStrings("/org/example/my_app", resourcePath("org.example.my-app"));
-    try testing.expectEqualStrings("/org/example/my_app_debug", objectPath("org.example.my-app", .debug));
+    try testing.expectEqualStrings("/org/example/my_app", comptime resourcePath("org.example.my-app"));
+    try testing.expectEqualStrings("/org/example/my_app_debug", comptime objectPath("org.example.my-app", .debug));
 }
