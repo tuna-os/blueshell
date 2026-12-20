@@ -247,6 +247,11 @@ jobs:
       - name: Setup Zig
         uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
 
+      # Upstream `zig-fmt`: full-tree format check. Runs before any fetch so
+      # fetched packages in zig-pkg/ are never checked.
+      - name: zig fmt check
+        run: zig fmt --check --exclude zig-pkg --exclude .zig-cache --exclude zig-out .
+
       - name: Cache zig packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -261,10 +266,6 @@ jobs:
             sleep $((i * 30))
           done
           exit 1
-
-      # Upstream `zig-fmt`: full-tree format check.
-      - name: zig fmt check
-        run: zig fmt --check .
 
       # Upstream `test-lib-vt`: unit tests and ABI schema check.
       - name: Test libghostty-vt & ABI schema
