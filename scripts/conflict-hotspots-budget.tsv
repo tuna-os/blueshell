@@ -30,7 +30,7 @@
 8	build.zig.zon
 60	flatpak/com.mitchellh.ghostty-debug.yml
 59	flatpak/com.mitchellh.ghostty.yml
-180	src/Surface.zig
+183	src/Surface.zig
 4	src/apprt/embedded.zig
 4	src/apprt/gtk/Surface.zig
 67	src/apprt/gtk/build/gresource.zig
@@ -48,9 +48,9 @@
 11	src/config/theme.zig
 1	src/main_ghostty.zig
 16	src/os/flatpak.zig
-231	src/termio/Exec.zig
+241	src/termio/Exec.zig
 14	src/termio/Thread.zig
-271	src/termio/backend.zig
+300	src/termio/backend.zig
 8	src/termio/message.zig
 202	src/termio/shell_integration.zig
 
