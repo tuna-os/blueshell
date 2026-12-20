@@ -21,7 +21,7 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | `test`, `test-simd`, `test-sentry-linux`, `test-i18n`, `build-linux-libghostty`, `build-flatpak` | `upstream-tests.yml` `test-core` (default `zig build test` also in `zig-test.yml`) |
 | `test-gtk` | `test-gtk` (x11 × wayland matrix) |
 | `build-linux` | `ptyxis-tests.yml` (x86_64) |
-| `test-lib-vt`, `test-lib-vt-pkgconfig`, `build-cmake`, `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` (report-only), `zig-fmt` | `test-lib-vt` |
+| `test-lib-vt`, `test-lib-vt-pkgconfig`, `build-cmake`, `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` (report-only), `zig-fmt` | `zig-fmt`, `test-lib-vt`, `test-lib-vt-pkgconfig` (with `build-cmake`), `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` |
 
 ## Not run, with blockers
 
