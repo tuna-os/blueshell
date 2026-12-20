@@ -276,7 +276,7 @@ jobs:
       - name: Verify libghostty-vt pkg-config & C linkage
         run: |
           zig build -Demit-lib-vt
-          export PKG_CONFIG_PATH="$PWD/zig-out/share/pkgconfig"
+          export PKG_CONFIG_PATH="$PWD/zig-out/lib/pkgconfig"
           pkg-config --validate libghostty-vt
           ! pkg-config --libs --static libghostty-vt | grep -qE -- '-lc\+\+|-lc\+\+abi'
           so=$(ls zig-out/lib/libghostty-vt.so.*.*.* | head -n1)
