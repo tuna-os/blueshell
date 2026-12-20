@@ -1374,6 +1374,9 @@ fn childExited(self: *Surface, info: apprt.surface.Message.ChildExited) void {
     switch (self.config.exit_action) {
         .none => return,
         .restart => {
+            // Adopted PTYs have no subprocess we can respawn.
+            if (self.io.backend == .adopt) return;
+
             // Reset the terminal so it's blank for the new session.
             self.renderer_state.mutex.lockUncancelable(global.io());
             self.renderer_state.terminal.fullReset();

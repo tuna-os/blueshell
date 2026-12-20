@@ -289,7 +289,17 @@ pub fn restartSubprocess(
                 );
             }
         },
-        else => {},
+        .flatpak => |*c| {
+            if (comptime build_config.flatpak) {
+                c.waitXev(
+                    td.loop,
+                    &data.flatpak_wait_c,
+                    termio.Termio.ThreadData,
+                    td,
+                    flatpakExit,
+                );
+            }
+        },
     };
 
     // Notify the renderer that it should redraw.

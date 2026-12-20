@@ -96,6 +96,20 @@ pub const Backend = union(Kind) {
         }
     }
 
+    /// Restart the subprocess in-place. Adopted PTYs have no subprocess
+    /// we own, so this is a no-op for them.
+    pub fn restartSubprocess(
+        self: *Backend,
+        alloc: Allocator,
+        io: *termio.Termio,
+        td: *termio.Termio.ThreadData,
+    ) !void {
+        switch (self.*) {
+            .exec => |*exec| try exec.restartSubprocess(alloc, io, td),
+            .adopt => log.warn("restart_subprocess ignored for adopted pty", .{}),
+        }
+    }
+
     pub fn childExitedAbnormally(
         self: *Backend,
         gpa: Allocator,
@@ -387,4 +401,19 @@ test "Adopt backend union dispatches resize to the adopt variant" {
     const ws = try opened.getSize();
     try testing.expectEqual(@as(u16, 20), ws.ws_row);
     try testing.expectEqual(@as(u16, 70), ws.ws_col);
+}
+
+test "Adopt restartSubprocess is a no-op and does not touch exec" {
+    const testing = std.testing;
+    try skipAdoptTest();
+
+    const opened = try Pty.open(adopt_test_size);
+    defer _ = std.posix.system.close(opened.slave);
+
+    var be: Backend = .{ .adopt = Adopt.init(.{ .master_fd = opened.master }) };
+    defer be.deinit();
+
+    // io and td are never dereferenced for the adopt variant.
+    try be.restartSubprocess(testing.allocator, undefined, undefined);
+    try testing.expect(be == .adopt);
 }
