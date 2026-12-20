@@ -17,11 +17,11 @@
 23	.github/workflows/snap.yml
 1740	.github/workflows/test.yml
 31	.github/workflows/update-colorschemes.yml
-26	.github/workflows/vouch-check-issue.yml
-35	.github/workflows/vouch-check-pr.yml
-26	.github/workflows/vouch-manage-by-discussion.yml
-28	.github/workflows/vouch-manage-by-issue.yml
-26	.github/workflows/vouch-sync-codeowners.yml
+29	.github/workflows/vouch-check-issue.yml
+38	.github/workflows/vouch-check-pr.yml
+29	.github/workflows/vouch-manage-by-discussion.yml
+31	.github/workflows/vouch-manage-by-issue.yml
+29	.github/workflows/vouch-sync-codeowners.yml
 4	.gitignore
 4	AGENTS.md
 237	CONTRIBUTING.md
