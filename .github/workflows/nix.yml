@@ -1,3 +1,5 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty;
+# needs its Namespace runners and Cachix token. Blueshell ships as a Flatpak.
 on: [push, pull_request]
 name: Nix
 

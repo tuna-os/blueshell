@@ -1,3 +1,6 @@
+# Kept for upstream rebase cleanliness (#297): inherited from ghostty-org/ghostty,
+# guarded to that repo; needs its runners and build-dist artifacts. Blueshell
+# builds its Flatpak in ghostty-ptyxis.yml.
 on:
   workflow_dispatch:
     inputs:
@@ -48,8 +51,8 @@ jobs:
 
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
         with:
-          bundle: com.mitchellh.ghostty
-          manifest-path: dist/flatpak/com.mitchellh.ghostty.yml
+          bundle: org.tunaos.blueshell
+          manifest-path: dist/flatpak/org.tunaos.blueshell.yml
           cache-key: flatpak-builder-${{ github.sha }}
           arch: ${{ matrix.variant.arch }}
           verbose: true

@@ -1,3 +1,5 @@
+# Kept for upstream rebase cleanliness (#297): guarded to ghostty-org/ghostty;
+# upstream's macOS signing/R2 pipeline. Blueshell releases via publish-flatpak.yml.
 on:
   workflow_dispatch:
     inputs:

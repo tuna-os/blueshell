@@ -1,10 +1,9 @@
-app-id: com.mitchellh.ghostty-debug
+app-id: org.tunaos.blueshell-debug
 runtime: org.gnome.Platform
 runtime-version: "50"
 sdk: org.gnome.Sdk
 default-branch: tip
 command: ghostty
-rename-icon: com.mitchellh.ghostty
 finish-args:
   # 3D rendering
   - --device=dri
@@ -21,6 +20,10 @@ finish-args:
   - --filesystem=home:ro
   # So we can escape the sandbox
   - --talk-name=org.freedesktop.Flatpak
+  # Blueshell debug builds register on the session bus under
+  # org.tunaos.blueshell-debug. Keep owning/talking explicit alongside app-id.
+  - --own-name=org.tunaos.blueshell-debug
+  - --talk-name=org.tunaos.blueshell-debug
 cleanup:
   - /include
   - /lib/girepository-1.0
@@ -44,6 +47,7 @@ modules:
         -Doptimize=Debug
         -Dcpu=baseline
         -Dflatpak=true
+        -Dapp-id=org.tunaos.blueshell
         -Dinstalled-exe-path=/app/bin/ghostty
         -Dstrip=false
         -fno-sys=oniguruma
