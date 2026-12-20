@@ -222,14 +222,39 @@ jobs:
             -Dgtk-x11="$GTK_X11" \
             -Dgtk-wayland="$GTK_WAYLAND"
 
-  test-lib-vt:
-    name: Upstream libghostty-vt, CMake, wuffs, fuzzer & zig-fmt
+
+  zig-fmt:
+    name: Upstream zig-fmt
     if: >-
       github.event_name != 'pull_request' ||
       startsWith(github.head_ref, 'upstream-sync/') ||
       contains(github.event.pull_request.labels.*.name, 'upstream-sync')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+
+      # Upstream `zig-fmt`: full-tree format check. Runs before any fetch so
+      # fetched packages in zig-pkg/ are never checked.
+      - name: zig fmt check
+        run: zig fmt --check --exclude zig-pkg --exclude .zig-cache --exclude zig-out .
+
+  test-lib-vt:
+    name: Upstream test-lib-vt
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -242,15 +267,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            pkg-config build-essential cmake python3-jsonschema afl++ llvm
+            pkg-config build-essential python3-jsonschema
 
       - name: Setup Zig
         uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-
-      # Upstream `zig-fmt`: full-tree format check. Runs before any fetch so
-      # fetched packages in zig-pkg/ are never checked.
-      - name: zig fmt check
-        run: zig fmt --check --exclude zig-pkg --exclude .zig-cache --exclude zig-out .
 
       - name: Cache zig packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -272,6 +292,46 @@ jobs:
         run: |
           zig build test-lib-vt -Demit-lib-vt
           zig build test-lib-vt-schema -Demit-lib-vt
+
+  test-lib-vt-pkgconfig:
+    name: Upstream test-lib-vt-pkgconfig & build-cmake
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config build-essential cmake
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -Demit-lib-vt; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
 
       # Upstream `test-lib-vt-pkgconfig` (vendored simdutf path; Ubuntu 24.04 lacks libsimdutf-dev).
       - name: Verify libghostty-vt pkg-config & C linkage
@@ -316,6 +376,46 @@ jobs:
           test -d zig-out/include/ghostty
           rm -rf build-cmake
 
+  build-dist-lib-vt:
+    name: Upstream build-dist-lib-vt
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake build-essential
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -Demit-lib-vt; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
       # Upstream `build-dist-lib-vt`.
       - name: Build and verify libghostty-vt source tarball
         run: |
@@ -326,6 +426,25 @@ jobs:
           max=$((5 * 1024 * 1024))
           echo "Tarball size: $size bytes (max: $max)"
           [ "$size" -le "$max" ]
+
+  test-pkg-linux:
+    name: Upstream test-pkg-linux (pkg/wuffs)
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
 
       # Upstream `test-pkg-linux` (pkg/wuffs).
       - name: Test pkg/wuffs
@@ -343,12 +462,72 @@ jobs:
           [ "$fetched" = 1 ] || exit 1
           zig build test
 
+  test-fuzz-libghostty:
+    name: Upstream test-fuzz-libghostty
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            afl++ llvm
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+
+      - name: Cache zig packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/zig
+          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
+
+      - name: Fetch zig dependencies (with retry)
+        run: |
+          for i in 1 2 3 4 5; do
+            if zig build --fetch=all -Demit-lib-vt; then exit 0; fi
+            echo "fetch attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
+
       # Upstream `test-fuzz-libghostty`.
       - name: Build fuzzer harness
         working-directory: test/fuzz-libghostty
         run: |
           afl-cc --version
           zig build
+
+  test-esctest:
+    name: Upstream test-esctest (report-only)
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'upstream-sync/') ||
+      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # schedule runs on the default branch; test ptyxis-port instead.
+          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          persist-credentials: false
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
 
       # Upstream `test-esctest` (report-only, mirrors continue-on-error in upstream test.yml).
       - name: Run esctest (report-only)
