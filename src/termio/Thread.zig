@@ -373,7 +373,7 @@ fn drainMailbox(
                 io.processOutput(v.data);
             },
 
-            .restart_subprocess => try io.backend.exec.restartSubprocess(
+            .restart_subprocess => try io.backend.restartSubprocess(
                 data.alloc,
                 io,
                 data,
