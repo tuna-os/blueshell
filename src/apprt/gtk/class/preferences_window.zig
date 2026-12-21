@@ -12,6 +12,8 @@ const gtk = @import("gtk");
 const gresource = @import("../build/gresource.zig");
 const Common = @import("../class.zig").Common;
 const config_bridge = @import("config_bridge.zig");
+const compat_file = @import("../../../lib/compat/file.zig");
+const apprt = @import("../../../apprt.zig");
 const logic = @import("preferences_logic.zig");
 const osc_palette = @import("osc_palette.zig");
 const palette_mod = @import("palette.zig");
@@ -1389,6 +1391,14 @@ pub const PreferencesWindow = extern struct {
                 featured_placed.set(fi);
             }
             const card = makePaletteCard(p, idx) orelse continue;
+            _ = gobject.signalConnectData(
+                card.as(gobject.Object),
+                "clicked",
+                @ptrCast(&onPaletteClicked),
+                null,
+                null,
+                .{},
+            );
             priv.palette_flowbox.append(card.as(gtk.Widget));
             shown += 1;
         }
@@ -1476,7 +1486,11 @@ pub const PreferencesWindow = extern struct {
     /// stylesheet installed by buildPaletteCSS provides the colors via
     /// the unique `pp-card-{idx}` class.
     pub fn makePaletteCard(p: palette_mod.Palette, idx: usize) ?*gtk.Button {
-        const v = osc_palette.variantFor(&p, Application.default().currentColorScheme());
+        return makePaletteCardForScheme(p, idx, Application.default().currentColorScheme());
+    }
+
+    fn makePaletteCardForScheme(p: palette_mod.Palette, idx: usize, scheme: apprt.ColorScheme) ?*gtk.Button {
+        const v = osc_palette.variantFor(&p, scheme);
 
         // Outer vertical box: name (top), sample (middle), color strip (bottom).
         const box = gtk.Box.new(gtk.Orientation.vertical, 8);
@@ -1537,17 +1551,12 @@ pub const PreferencesWindow = extern struct {
         // Tooltip + id payload for the click handler.
         btn.as(gtk.Widget).setTooltipText(name_z.ptr);
         const id_z = std.heap.c_allocator.dupeSentinel(u8, p.id, 0) catch return null;
-        gobject.Object.setData(btn.as(gobject.Object), "ptyxis-palette-id", @ptrCast(@constCast(id_z.ptr)));
-
-        _ = gobject.signalConnectData(
+        gobject.Object.setDataFull(
             btn.as(gobject.Object),
-            "clicked",
-            @ptrCast(&onPaletteClicked),
-            null,
-            null,
-            .{},
+            "ptyxis-palette-id",
+            @ptrCast(@constCast(id_z.ptr)),
+            &freeCString,
         );
-
         return btn;
     }
 
@@ -1573,6 +1582,15 @@ pub const PreferencesWindow = extern struct {
     /// follow the system light/dark preference just like the rest of the
     /// desktop. Palettes that only define a single variant use it for both.
     pub fn applyPaletteToPath(id: []const u8, maybe_path: ?[]const u8) !void {
+        try applyPaletteToPathInDirs(id, maybe_path, null);
+        if (maybe_path == null) Application.default().triggerReload();
+    }
+
+    fn applyPaletteToPathInDirs(
+        id: []const u8,
+        maybe_path: ?[]const u8,
+        maybe_themes_dir: ?[]const u8,
+    ) !void {
         const alloc = std.heap.c_allocator;
         const all = try palette_mod.loadAll(alloc);
         defer alloc.free(all);
@@ -1584,6 +1602,12 @@ pub const PreferencesWindow = extern struct {
             }
             return error.PaletteNotFound;
         };
+
+        const themes_dir = if (maybe_themes_dir) |dir|
+            dir
+        else
+            try config_bridge.resolveThemesDir(alloc);
+        defer if (maybe_themes_dir == null) alloc.free(themes_dir);
 
         const light: *const palette_mod.Variant = if (p.light.background != null)
             &p.light
@@ -1605,12 +1629,12 @@ pub const PreferencesWindow = extern struct {
         {
             const contents = try renderTheme(alloc, p.name, "light", light);
             defer alloc.free(contents);
-            try config_bridge.writeTheme(alloc, light_name, contents);
+            try config_bridge.writeThemeInDir(alloc, light_name, contents, themes_dir);
         }
         {
             const contents = try renderTheme(alloc, p.name, "dark", dark);
             defer alloc.free(contents);
-            try config_bridge.writeTheme(alloc, dark_name, contents);
+            try config_bridge.writeThemeInDir(alloc, dark_name, contents, themes_dir);
         }
 
         const value = try std.fmt.allocPrint(
@@ -1629,7 +1653,6 @@ pub const PreferencesWindow = extern struct {
         try config_bridge.removeKey(alloc, "palette", maybe_path);
 
         log.info("applied palette: {s} (theme = {s})", .{ p.name, value });
-        if (maybe_path == null) Application.default().triggerReload();
     }
 
     /// Render one palette variant as the contents of a Ghostty theme file.
@@ -1754,3 +1777,160 @@ pub const PreferencesWindow = extern struct {
         pub const bindTemplateChildPrivate = C.Class.bindTemplateChildPrivate;
     };
 };
+
+test "profile_store: profile palette application leaves global config untouched" {
+    const alloc = std.testing.allocator;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const path_len = try tmp.dir.realPathFile(std.testing.io, ".", &path_buf);
+    const base = try alloc.dupe(u8, path_buf[0..path_len]);
+    defer alloc.free(base);
+
+    const global_path = try std.fmt.allocPrint(alloc, "{s}/config", .{base});
+    defer alloc.free(global_path);
+    const profile_path = try std.fmt.allocPrint(alloc, "{s}/profile", .{base});
+    defer alloc.free(profile_path);
+    const themes_dir = try std.fmt.allocPrint(alloc, "{s}/themes", .{base});
+    defer alloc.free(themes_dir);
+
+    const writeFile = struct {
+        fn run(path: []const u8, contents: []const u8) !void {
+            const file = try std.Io.Dir.createFileAbsolute(std.testing.io, path, .{ .truncate = true });
+            defer file.close(std.testing.io);
+            try file.writeStreamingAll(std.testing.io, contents);
+        }
+    }.run;
+    const readFile = struct {
+        fn run(a: std.mem.Allocator, path: []const u8) ![]u8 {
+            const file = try std.Io.Dir.openFileAbsolute(std.testing.io, path, .{});
+            defer file.close(std.testing.io);
+            return try compat_file.readToEndAlloc(file, a, 1 << 20);
+        }
+    }.run;
+
+    const global_config = "theme = global-theme\nbackground = #123456\n";
+    try writeFile(global_path, global_config);
+    try writeFile(profile_path, "background = #ffffff\nforeground = #000000\n");
+
+    try PreferencesWindow.applyPaletteToPathInDirs("3024", profile_path, themes_dir);
+
+    const after_global = try readFile(alloc, global_path);
+    defer alloc.free(after_global);
+    try std.testing.expectEqualStrings(global_config, after_global);
+
+    const profile_config = try readFile(alloc, profile_path);
+    defer alloc.free(profile_config);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "theme = light:blueshell-3024-light,dark:blueshell-3024-dark\n") != null);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "background = ") == null);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "foreground = ") == null);
+}
+
+test "profile_store: clicking a palette card applies only to the profile config" {
+    if (gtk.initCheck() == 0) return error.SkipZigTest;
+    if (gdk.Display.getDefault() == null) return error.SkipZigTest;
+
+    const alloc = std.testing.allocator;
+    const c_alloc = std.heap.c_allocator;
+    const palettes = try palette_mod.loadAll(c_alloc);
+    defer c_alloc.free(palettes);
+
+    var palette: ?palette_mod.Palette = null;
+    for (palettes) |candidate| {
+        if (std.mem.eql(u8, candidate.id, "3024")) {
+            palette = candidate;
+            break;
+        }
+    }
+    const card = PreferencesWindow.makePaletteCardForScheme(palette orelse return error.PaletteNotFound, 0, .light) orelse
+        return error.OutOfMemory;
+
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const path_len = try tmp.dir.realPathFile(std.testing.io, ".", &path_buf);
+    const base = try alloc.dupe(u8, path_buf[0..path_len]);
+    defer alloc.free(base);
+
+    const global_path = try std.fmt.allocPrint(alloc, "{s}/config", .{base});
+    defer alloc.free(global_path);
+    const profile_path = try std.fmt.allocPrint(alloc, "{s}/profile", .{base});
+    defer alloc.free(profile_path);
+    const themes_dir = try std.fmt.allocPrint(alloc, "{s}/themes", .{base});
+    defer alloc.free(themes_dir);
+
+    const writeFile = struct {
+        fn run(path: []const u8, contents: []const u8) !void {
+            const file = try std.Io.Dir.createFileAbsolute(std.testing.io, path, .{ .truncate = true });
+            defer file.close(std.testing.io);
+            try file.writeStreamingAll(std.testing.io, contents);
+        }
+    }.run;
+    const readFile = struct {
+        fn run(a: std.mem.Allocator, path: []const u8) ![]u8 {
+            const file = try std.Io.Dir.openFileAbsolute(std.testing.io, path, .{});
+            defer file.close(std.testing.io);
+            return try compat_file.readToEndAlloc(file, a, 1 << 20);
+        }
+    }.run;
+
+    const global_config = "theme = global-theme\nbackground = #123456\n";
+    try writeFile(global_path, global_config);
+    try writeFile(profile_path, "background = #ffffff\nforeground = #000000\n");
+
+    const ClickContext = struct {
+        profile_path: []const u8,
+        themes_dir: []const u8,
+        clicked: bool = false,
+        err: ?anyerror = null,
+
+        fn onClicked(btn: *gtk.Button, context: *@This()) callconv(.c) void {
+            context.clicked = true;
+            const id_ptr = gobject.Object.getData(btn.as(gobject.Object), "ptyxis-palette-id") orelse return;
+            const id = std.mem.span(@as([*:0]const u8, @ptrCast(id_ptr)));
+            PreferencesWindow.applyPaletteToPathInDirs(id, context.profile_path, context.themes_dir) catch |err| {
+                context.err = err;
+            };
+        }
+    };
+
+    // Detect and remove any accidental global handler before emitting the signal.
+    const global_handlers = gobject.signalHandlersDisconnectMatched(
+        card.as(gobject.Object),
+        .{ .func = true },
+        0,
+        0,
+        null,
+        @ptrCast(@constCast(&PreferencesWindow.onPaletteClicked)),
+        null,
+    );
+    try std.testing.expectEqual(@as(c_uint, 0), global_handlers);
+
+    var context = ClickContext{
+        .profile_path = profile_path,
+        .themes_dir = themes_dir,
+    };
+    _ = gobject.signalConnectData(
+        card.as(gobject.Object),
+        "clicked",
+        @ptrCast(&ClickContext.onClicked),
+        &context,
+        null,
+        .{},
+    );
+    gobject.signalEmitByName(card.as(gobject.Object), "clicked");
+    try std.testing.expect(context.clicked);
+    if (context.err) |err| return err;
+
+    const after_global = try readFile(alloc, global_path);
+    defer alloc.free(after_global);
+    try std.testing.expectEqualStrings(global_config, after_global);
+
+    const profile_config = try readFile(alloc, profile_path);
+    defer alloc.free(profile_config);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "theme = light:blueshell-3024-light,dark:blueshell-3024-dark\n") != null);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "background = ") == null);
+    try std.testing.expect(std.mem.indexOf(u8, profile_config, "foreground = ") == null);
+}

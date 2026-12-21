@@ -199,9 +199,21 @@ pub fn writeTheme(
     contents: []const u8,
 ) !void {
     if (std.mem.indexOfAny(u8, name, "/\\") != null) return error.InvalidThemeName;
-
     const dir = try resolveThemesDir(alloc);
     defer alloc.free(dir);
+    try writeThemeInDir(alloc, name, contents, dir);
+}
+
+/// Write a theme file into an explicit directory. This is also used to
+/// keep palette-application tests hermetic.
+pub fn writeThemeInDir(
+    alloc: Allocator,
+    name: []const u8,
+    contents: []const u8,
+    dir: []const u8,
+) !void {
+    if (std.mem.indexOfAny(u8, name, "/\\") != null) return error.InvalidThemeName;
+
     std.Io.Dir.createDirAbsolute(global.io(), dir, .default_dir) catch |err| switch (err) {
         error.PathAlreadyExists => {},
         else => return err,
