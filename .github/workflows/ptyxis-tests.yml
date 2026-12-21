@@ -135,7 +135,7 @@ jobs:
       - name: Run preference UI unit + integration tests
         run: |
           zig build test -fno-sys=gtk4-layer-shell -Dtest-filter=config_bridge
-          zig build test -fno-sys=gtk4-layer-shell -Dtest-filter=profile_store
+          xvfb-run -a zig build test -fno-sys=gtk4-layer-shell -Dtest-filter=profile_store
           zig build test -fno-sys=gtk4-layer-shell -Dtest-filter=preferences_logic
           zig build test -fno-sys=gtk4-layer-shell -Dtest-filter=agent_monitor
 
