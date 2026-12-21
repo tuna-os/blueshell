@@ -408,7 +408,8 @@ branding strings.
 **What we changed:** Nothing; we deliberately do not carry these. They
 are upstream's libghostty-vt docs/release pipelines (Vercel, signing
 secrets) and do not apply to Blueshell. They first appeared in the
-2026-12-04 sync.
+2026-12-04 sync. Upstream expanded both pipelines in the 2026-12-21 sync;
+their removal budgets are updated to match.
 
 **Resolution recipe:** On a merge or rebase they arrive as new files;
 drop them (`git rm`) and keep the budget entry deleting them.

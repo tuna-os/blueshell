@@ -57,8 +57,8 @@
 4	src/apprt/gtk/desktop_notifications.zig
 1	src/apprt/gtk/ui/1.0/tab.blp
 154	src/apprt/gtk/ui/1.4/window.blp
-183	.github/workflows/lib-docs.yml
-1155	.github/workflows/release-lib-vt.yml
+197	.github/workflows/lib-docs.yml
+1211	.github/workflows/release-lib-vt.yml
 2	nix/package.nix
 14	nix/tests.nix
 87	src/apprt/gtk/build/info.zig

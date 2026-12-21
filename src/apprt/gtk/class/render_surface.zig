@@ -367,6 +367,10 @@ pub const RenderSurface = extern struct {
     /// Build a `GdkDmabufTexture` from the present and set it as our
     /// current texture, unrefing any previous texture.
     fn rebuildDmabufTexture(self: *Self, frame: Dmabuf) !void {
+        // We own the DMABUF FDs until GTK takes them with the texture
+        // below, so close them on any failure before that.
+        errdefer frame.deinit();
+
         const priv = self.private();
         const widget = self.as(gtk.Widget);
         const display = widget.getDisplay();
@@ -397,11 +401,10 @@ pub const RenderSurface = extern struct {
 
         const planes = try alloc.create(Planes);
         errdefer alloc.destroy(planes);
-
         planes.* = frame.planes;
-        errdefer planes.deinit();
 
         var err_: ?*glib.Error = null;
+        defer if (err_) |err| err.free();
         const texture = builder.build(
             dmabufDestroy,
             planes,
@@ -411,6 +414,10 @@ pub const RenderSurface = extern struct {
                 log.warn("failed to build dmabuf err={s}", .{err.f_message orelse "(unknown)"});
             return error.DmabufBuildFailed;
         };
+
+        // The texture owns the planes now and frees them through
+        // `dmabufDestroy`, so an error from here on would free them twice.
+        errdefer comptime unreachable;
 
         // Swap out the old texture.
         if (priv.texture) |old| old.as(gobject.Object).unref();
@@ -463,7 +470,10 @@ pub const RenderSurface = extern struct {
             &memoryDestroy,
             holder,
         );
-        errdefer bytes.unref();
+
+        // The bytes own the holder now and free it through
+        // `memoryDestroy`, so an error from here on would free it twice.
+        errdefer comptime unreachable;
 
         const texture = gdk.MemoryTexture.new(
             @intCast(frame.width),

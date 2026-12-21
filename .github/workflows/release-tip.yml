@@ -51,10 +51,14 @@ jobs:
         with:
           path: |
             /nix
-      - uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-      - uses: cachix/cachix-action@v18
+          extra_nix_config: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -109,6 +113,9 @@ jobs:
             release_tip:
               - '.github/workflows/release-tip.yml'
 
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
+
       - name: Determine skip
         id: check
         env:
@@ -158,11 +165,7 @@ jobs:
           SENTRY_CLI_VERSION: 2.57.0
           SENTRY_INSTALLER_SHA256: 526cc0111370d37fda6c8c16b338ae3d341028adb6cebd8e9e0c1077a8421ba0
         run: |
-          installer="${RUNNER_TEMP}/install-sentry-cli.sh"
-          curl --fail --show-error --silent --location \
-            --output "$installer" https://sentry.io/get-cli/
-          echo "${SENTRY_INSTALLER_SHA256}  ${installer}" | sha256sum --check --strict
-          bash "$installer"
+          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
 
       - name: Download dSYM
         run: |
@@ -190,11 +193,7 @@ jobs:
           SENTRY_CLI_VERSION: 2.57.0
           SENTRY_INSTALLER_SHA256: 526cc0111370d37fda6c8c16b338ae3d341028adb6cebd8e9e0c1077a8421ba0
         run: |
-          installer="${RUNNER_TEMP}/install-sentry-cli.sh"
-          curl --fail --show-error --silent --location \
-            --output "$installer" https://sentry.io/get-cli/
-          echo "${SENTRY_INSTALLER_SHA256}  ${installer}" | sha256sum --check --strict
-          bash "$installer"
+          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
 
       - name: Download dSYM
         run: |
@@ -222,11 +221,7 @@ jobs:
           SENTRY_CLI_VERSION: 2.57.0
           SENTRY_INSTALLER_SHA256: 526cc0111370d37fda6c8c16b338ae3d341028adb6cebd8e9e0c1077a8421ba0
         run: |
-          installer="${RUNNER_TEMP}/install-sentry-cli.sh"
-          curl --fail --show-error --silent --location \
-            --output "$installer" https://sentry.io/get-cli/
-          echo "${SENTRY_INSTALLER_SHA256}  ${installer}" | sha256sum --check --strict
-          bash "$installer"
+          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
 
       - name: Download dSYM
         run: |
@@ -266,13 +261,21 @@ jobs:
           path: |
             /nix
             /zig
-      - uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-      - uses: cachix/cachix-action@v18
+          extra_nix_config: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
+
       - name: Create Tarball
         run: |
           rm -rf zig-out/dist
@@ -289,7 +292,7 @@ jobs:
           nix develop -c minisign -S -m ghostty-source.tar.gz -s minisign.key < minisign.password
 
       - name: Update Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -329,13 +332,21 @@ jobs:
           path: |
             /nix
             /zig
-      - uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-      - uses: cachix/cachix-action@v18
+          extra_nix_config: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
+
       - name: Create Tarball
         run: |
           rm -rf zig-out/dist
@@ -352,7 +363,7 @@ jobs:
           nix develop -c minisign -S -m libghostty-vt-source.tar.gz -s minisign.key < minisign.password
 
       - name: Update Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -419,13 +430,20 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           determinate: true
-      - uses: cachix/cachix-action@v18
+          extra-conf: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Xcode Select
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
 
       - name: Build XCFramework
         run: nix develop -c zig build -Demit-lib-vt -Doptimize=ReleaseFast
@@ -445,7 +463,7 @@ jobs:
           nix develop -c minisign -S -m ghostty-vt.xcframework.zip -s minisign.key < minisign.password
 
       - name: Update Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -507,13 +525,20 @@ jobs:
             /nix
             /zig
 
-      - uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-      - uses: cachix/cachix-action@v18
+          extra_nix_config: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
 
       - name: Build ReleaseFast WASM
         run: |
@@ -578,7 +603,7 @@ jobs:
           nix develop -c minisign -S -m ghostty-vt-small.wasm -s minisign.key < minisign.password
 
       - name: Update Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -655,7 +680,11 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           determinate: true
-      - uses: cachix/cachix-action@v18
+          extra-conf: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -676,6 +705,9 @@ jobs:
           curl -L https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip > sparkle.zip
           unzip sparkle.zip
           echo "$(pwd)/bin" >> $GITHUB_PATH
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
 
       # GhosttyKit is the framework that is built from Zig for our native
       # Mac app to access. Build this in release mode.
@@ -706,6 +738,12 @@ jobs:
           # Updater
           /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SPARKLE_KEY_PUB" "macos/build/Release/Ghostty.app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :SUEnableAutomaticChecks" "macos/build/Release/Ghostty.app/Contents/Info.plist"
+
+      # Finder rewrites accented file names in decomposed Unicode (NFD)
+      # when the app is dragged out of the DMG, which would no longer match
+      # the names sealed by the signature. Store them that way before signing.
+      - name: Decompose resource file names
+        run: .github/scripts/macos-nfd-filenames.sh macos/build/Release/Ghostty.app
 
       - name: Codesign app bundle
         env:
@@ -788,7 +826,7 @@ jobs:
 
       # Update Release
       - name: Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -915,7 +953,11 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           determinate: true
-      - uses: cachix/cachix-action@v18
+          extra-conf: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -936,6 +978,9 @@ jobs:
           curl -L https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip > sparkle.zip
           unzip sparkle.zip
           echo "$(pwd)/bin" >> $GITHUB_PATH
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
 
       # GhosttyKit is the framework that is built from Zig for our native
       # Mac app to access. Build this in release mode.
@@ -966,6 +1011,12 @@ jobs:
           # Updater
           /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SPARKLE_KEY_PUB" "macos/build/Release/Ghostty.app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :SUEnableAutomaticChecks" "macos/build/Release/Ghostty.app/Contents/Info.plist"
+
+      # Finder rewrites accented file names in decomposed Unicode (NFD)
+      # when the app is dragged out of the DMG, which would no longer match
+      # the names sealed by the signature. Store them that way before signing.
+      - name: Decompose resource file names
+        run: .github/scripts/macos-nfd-filenames.sh macos/build/Release/Ghostty.app
 
       - name: Codesign app bundle
         env:
@@ -1041,7 +1092,7 @@ jobs:
 
       # Update Release
       - name: Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true
@@ -1116,7 +1167,11 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           determinate: true
-      - uses: cachix/cachix-action@v18
+          extra-conf: |
+            connect-timeout = 60
+            download-attempts = 10
+            accept-flake-config = true
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -1137,6 +1192,9 @@ jobs:
           curl -L https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip > sparkle.zip
           unzip sparkle.zip
           echo "$(pwd)/bin" >> $GITHUB_PATH
+
+      - name: Fetch the Nix dev shell
+        uses: ./.github/actions/nix-develop-prefetch
 
       # GhosttyKit is the framework that is built from Zig for our native
       # Mac app to access. Build this in release mode.
@@ -1167,6 +1225,12 @@ jobs:
           # Updater
           /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SPARKLE_KEY_PUB" "macos/build/Release/Ghostty.app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :SUEnableAutomaticChecks" "macos/build/Release/Ghostty.app/Contents/Info.plist"
+
+      # Finder rewrites accented file names in decomposed Unicode (NFD)
+      # when the app is dragged out of the DMG, which would no longer match
+      # the names sealed by the signature. Store them that way before signing.
+      - name: Decompose resource file names
+        run: .github/scripts/macos-nfd-filenames.sh macos/build/Release/Ghostty.app
 
       - name: Codesign app bundle
         env:
@@ -1242,7 +1306,7 @@ jobs:
 
       # Update Release
       - name: Release
-        uses: softprops/action-gh-release@v3.0.5  # zizmor: ignore[superfluous-actions] upstream Ghostty release step; swapping in gh release changes behaviour
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: 'Ghostty Tip ("Nightly")'
           prerelease: true

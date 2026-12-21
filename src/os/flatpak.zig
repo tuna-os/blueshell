@@ -350,7 +350,6 @@ pub const FlatpakHostCommand = struct {
         // Build our arguments for the file descriptors.
         const fd_builder = gio_c.g_variant_builder_new(gio_c.G_VARIANT_TYPE("a{uh}"));
         defer gio_c.g_variant_builder_unref(fd_builder);
-        // The {uh} value is the fd-list index, not the fd number (ghostty#15496).
         gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 0), stdin_id);
         gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 1), stdout_id);
         gio_c.g_variant_builder_add(fd_builder, "{uh}", @as(c_int, 2), stderr_id);
