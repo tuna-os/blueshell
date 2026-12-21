@@ -118,6 +118,7 @@ jobs:
       - build-macos-freetype
       - build-snap
       - test
+      - test-build
       - test-simd
       - test-gtk
       - test-sentry-linux
@@ -197,7 +198,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Benchmarks
         run: nix develop -c zig build -Demit-bench
@@ -267,7 +268,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Example
         env:
@@ -312,7 +313,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Example without SDK
         working-directory: example/zig-vt
@@ -334,6 +335,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -360,7 +363,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_27.1.app
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Example with SDK
         working-directory: example/c-vt-build-info
@@ -419,7 +422,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Example
         env:
@@ -505,7 +508,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build XCFramework
         run: nix develop -c zig build -Demit-lib-vt
@@ -554,7 +557,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build
         run: |
@@ -602,7 +605,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build libghostty-vt
         run: nix develop -c zig build -Demit-lib-vt
@@ -729,7 +732,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build with Flatpak
         run: |
@@ -773,7 +776,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build with Snap
         run: |
@@ -830,7 +833,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build
         run: |
@@ -877,7 +880,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build
         run: |
@@ -920,7 +923,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build fast WASM
         run: |
@@ -997,6 +1000,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -1019,7 +1024,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build wasm library
         run: |
@@ -1054,6 +1059,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -1076,7 +1083,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Docs
         run: |
@@ -1098,6 +1105,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -1120,7 +1129,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # Build with the options PACKAGING-LIBGHOSTTY.md recommends, so we
       # check the library that packages ship.
@@ -1220,7 +1229,7 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # The libghostty-vt xcframework is opt-in and can only be built
       # from a macOS target. Build it for the macOS targets, which used
@@ -1287,7 +1296,7 @@ jobs:
           local-cache: true
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build
         run: |
@@ -1383,7 +1392,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test Build
         run: nix develop -c zig build
@@ -1422,7 +1431,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Libghostty
         run: nix develop -c zig build -Dapp-runtime=none
@@ -1564,7 +1573,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build Source Tarball
         run: |
@@ -1591,6 +1600,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -1613,7 +1624,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Check Source Tarball
         run: nix develop -c zig build distcheck
@@ -1655,7 +1666,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build and Check Source Tarball
         run: |
@@ -1816,7 +1827,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # GhosttyKit is the framework that is built from Zig for our native
       # Mac app to access.
@@ -1876,7 +1887,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Build with Xcode 27
         env:
@@ -1924,7 +1935,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # We run tests with an empty test filter so it runs all unit tests
       # but skips Xcode tests
@@ -1940,7 +1951,7 @@ jobs:
         run: |
           nix develop -c zig build --system "$ZIG_DEPS" -Demit-macos-app=false -Drenderer=metal -Dfont-backend=coretext_freetype
 
-  test:
+  test-build:
     if: github.repository == 'ghostty-org/ghostty' && needs.skip.outputs.skip != 'true'
     needs: skip
     runs-on: namespace-profile-ghostty-md
@@ -1969,7 +1980,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test Build
         run: nix develop -c zig build
@@ -1984,6 +1995,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@v1.7.0
@@ -2006,7 +2019,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: test
         run: nix develop -c zig build -Dapp-runtime=none test
@@ -2072,7 +2085,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test
         run: nix develop -c zig build test-lib-vt
@@ -2097,6 +2110,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -2118,7 +2133,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Fetch the library dependency list
         run: |
@@ -2168,6 +2183,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Cache
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -2209,7 +2226,7 @@ jobs:
           echo "runner: $(nproc) CPUs, $mem_mib MiB"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # Builds ghostty-vt-c-test into zig-out/bin, where vm.sh test looks
       # for it. It runs every libghostty-vt test, the Zig ones included.
@@ -2303,7 +2320,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Run esctest
         working-directory: test/esctest
@@ -2364,7 +2381,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Verify Snapshot Kaitai Schema
         run: nix develop -c src/terminal/snapshot/verify-kaitai.py
@@ -2409,7 +2426,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       # The x11 and wayland options only change which windowing code is
       # compiled and none of it has unit tests, so the full suite runs once
@@ -2470,7 +2487,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test
         run: |
@@ -2515,7 +2532,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test Sentry Build
         run: |
@@ -2562,7 +2579,7 @@ jobs:
         run: xcodebuild -version
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: test
         env:
@@ -2609,7 +2626,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test
         run: |
@@ -2650,7 +2667,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
         with:
           shell: ".#fuzz"
 
@@ -2694,7 +2711,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: zig fmt
         run: nix develop -c zig fmt --check .
@@ -2735,7 +2752,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: pinact check
         run: nix develop -c pinact run --check
@@ -2775,7 +2792,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: prettier check
         run: nix develop -c prettier --check .
@@ -2814,7 +2831,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: swiftlint check
         run: nix develop -c swiftlint lint --strict
@@ -2852,7 +2869,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: alejandra check
         run: nix develop -c alejandra --check .
@@ -2890,7 +2907,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: typos check
         run: nix develop -c typos
@@ -2928,7 +2945,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: shellcheck
         run: |
@@ -2971,7 +2988,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: check translations
         run: nix develop -c .github/scripts/check-translations.sh
@@ -3009,7 +3026,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: check blueprints
         run: nix develop -c ./nix/build-support/check-blueprints.sh
@@ -3055,7 +3072,7 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Test ${{ matrix.pkg }} Build
         run: |
@@ -3132,7 +3149,7 @@ jobs:
           sudo apt install -y valgrind libc6-dbg
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: valgrind
         run: |

@@ -71,7 +71,7 @@ jobs:
           useDaemon: false # sometimes fails on short jobs
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Check Zig cache
         run: nix develop -c ./nix/build-support/check-zig-cache.sh

@@ -60,11 +60,18 @@ fi
 
 modified_since_base="$(git diff --name-only "${base}..HEAD")"
 files_at_base="$(git ls-tree -r --name-only "$base")"
+files_at_base_file="$(mktemp)"
+missing_file="$(mktemp)"
+actual_file="$(mktemp)"
+listed_file="$(mktemp)"
+trap 'rm -f "$files_at_base_file" "$missing_file" "$actual_file" "$listed_file"' EXIT
+
+printf '%s\n' "$files_at_base" >"$files_at_base_file"
 
 actual="$(
 	printf '%s\n' "$modified_since_base" | while IFS= read -r f; do
 		[ -z "$f" ] && continue
-		printf '%s\n' "$files_at_base" | grep -qxF "$f" && printf '%s\n' "$f"
+		grep -qxF "$f" "$files_at_base_file" && printf '%s\n' "$f"
 	done | sort -u
 )"
 
@@ -81,11 +88,6 @@ listed="$(
 		}
 	' "$hotspots_file" | sort -u
 )"
-
-missing_file="$(mktemp)"
-actual_file="$(mktemp)"
-listed_file="$(mktemp)"
-trap 'rm -f "$missing_file" "$actual_file" "$listed_file"' EXIT
 
 printf '%s\n' "$actual" >"$actual_file"
 printf '%s\n' "$listed" >"$listed_file"
@@ -143,7 +145,7 @@ over="$(
 	git diff --numstat --no-renames "${base}..HEAD" | while IFS="$tab" read -r added deleted f; do
 		[ -z "$f" ] && continue
 		[ "$added" = "-" ] && continue
-		printf '%s\n' "$files_at_base" | grep -qxF "$f" || continue
+		grep -qxF "$f" "$files_at_base_file" || continue
 		size=$((added + deleted))
 		budget="$(awk -F "$tab" -v f="$f" '$1 !~ /^#/ && $2 == f { print $1; exit }' "$budget_file")"
 		if [ -z "$budget" ]; then

@@ -71,7 +71,7 @@ jobs:
           destination-dir: ./
 
       - name: Fetch the Nix dev shell
-        uses: ./.github/actions/nix-develop-prefetch
+        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Run zig fetch
         env:
