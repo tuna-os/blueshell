@@ -104,6 +104,9 @@ jobs:
       - name: Test conflict hotspot checker
         run: bash scripts/tests/check-conflict-hotspots-pipe.sh
 
+      - name: Test conflict hotspot sync base
+        run: bash scripts/tests/check-conflict-hotspots-sync-base.sh
+
       - name: Test release provenance derivation and gate
         # ROADMAP Gate 2: release notes must name the upstream Ghostty
         # commit the build is rebased on. The test builds a local rebase

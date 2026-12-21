@@ -31,10 +31,28 @@ if [ ! -f "$hotspots_file" ]; then
 fi
 
 base=""
+# A moving upstream/main can make merge-base rewind past the target used by a sync.
+sync_subject="$(git log -n 1 --format=%s --grep='^chore: sync with upstream Ghostty main (')"
+sync_target="$(printf '%s\n' "$sync_subject" | sed -n 's/^chore: sync with upstream Ghostty main (\([0-9a-f]\{7,40\}\))$/\1/p')"
+if [ -n "$sync_subject" ] && [ -z "$sync_target" ]; then
+	echo "check-conflict-hotspots: malformed upstream sync target in commit subject: $sync_subject" >&2
+	exit 1
+fi
+
 if [ -n "${1:-}" ]; then
 	base="$1"
 elif [ -n "${BASE:-}" ]; then
 	base="$BASE"
+elif [ -n "$sync_target" ]; then
+	base="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
+	if [ -z "$base" ]; then
+		git fetch --quiet --filter=blob:none https://github.com/ghostty-org/ghostty.git main 2>/dev/null || true
+		base="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
+	fi
+	if [ -z "$base" ]; then
+		echo "check-conflict-hotspots: upstream sync target $sync_target is not available locally" >&2
+		exit 1
+	fi
 elif git rev-parse --verify upstream/main >/dev/null 2>&1; then
 	base="$(git merge-base HEAD upstream/main)"
 elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
