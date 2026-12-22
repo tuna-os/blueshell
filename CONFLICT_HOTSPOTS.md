@@ -567,7 +567,8 @@ concurrency settings, the commented-out trigger and the repository guard.
 
 **What we changed:** Updated `cachix/install-nix-action` to v31.11.3.
 
-**Resolution recipe:** Keep compatible action pin.
+**Resolution recipe:** Keep compatible action pin. The 2026-12-21 sync kept
+the fork's version of these guarded workflows; on conflict, keep the fork's side.
 
 ---
 
@@ -578,7 +579,8 @@ pipeline (Sparkle, notarization, Sentry, R2) does not run on Blueshell releases
 (which ship via `publish-flatpak.yml`), and updated `cachix/install-nix-action`.
 
 **Resolution recipe:** Keep tag trigger commented out on upstream macOS release
-flow.
+flow. The 2026-12-21 sync kept the
+fork's version of this guarded workflow; on conflict, keep the fork's side.
 
 ---
 
@@ -587,7 +589,8 @@ flow.
 **What we changed:** Updated `cachix/install-nix-action` to v31.11.3 and
 maintained rolling release packaging for Blueshell.
 
-**Resolution recipe:** Retain updated action pins.
+**Resolution recipe:** Retain updated action pins. The 2026-12-21 sync kept the
+fork's version of this guarded workflow; on conflict, keep the fork's side.
 
 ---
 
@@ -610,7 +613,8 @@ and bypassed macOS signing and upstream secret-dependent jobs. #297: the
 dependencies, or runner configurations.
 
 **Resolution recipe:** Retain standard runner (`ubuntu-latest`) assignments and
-action versions.
+action versions. The 2026-12-21 sync kept the
+fork's version of this guarded workflow; on conflict, keep the fork's side.
 
 ---
 

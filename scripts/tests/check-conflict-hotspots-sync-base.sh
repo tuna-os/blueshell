@@ -31,7 +31,7 @@ PY
 git -C "$fixture" add .a.txt
 git -C "$fixture" commit -qm "upstream sync target"
 sync_target="$(git -C "$fixture" rev-parse HEAD)"
-printf 'upstream after sync\n' >>"$fixture/.a.txt"
+printf 'upstream after sync %s\n' 1 2 3 4 5 >>"$fixture/.a.txt"
 git -C "$fixture" add .a.txt
 git -C "$fixture" commit -qm "upstream advances"
 git -C "$fixture" branch upstream/main
@@ -40,9 +40,50 @@ git -C "$fixture" switch -qc fork "$base"
 git -C "$fixture" show "$sync_target:.a.txt" >"$fixture/.a.txt"
 printf 'fork addition\n' >>"$fixture/.a.txt"
 git -C "$fixture" add .a.txt
-git -C "$fixture" commit -qm "chore: sync with upstream Ghostty main ($(git -C "$fixture" rev-parse --short=9 "$sync_target"))"
+sync_subject="chore: sync with upstream Ghostty main ($(git -C "$fixture" rev-parse --short=9 "$sync_target"))"
+git -C "$fixture" commit -qm "$sync_subject"
 
-if ! (cd "$fixture" && bash scripts/check-conflict-hotspots.sh); then
+check() {
+	(cd "$fixture" && bash scripts/check-conflict-hotspots.sh "$@")
+}
+
+if ! check; then
 	echo "check-conflict-hotspots did not use the upstream sync target as its base" >&2
+	exit 1
+fi
+
+# A squash merge appends the PR number to the subject.
+git -C "$fixture" commit -q --amend -m "$sync_subject (#339)"
+if ! check; then
+	echo "check-conflict-hotspots rejected a squash-merged sync subject" >&2
+	exit 1
+fi
+
+# Only a commit subject records a sync; a body that quotes one does not.
+git -C "$fixture" commit -q --allow-empty -m "Merge pull request #339" -m "$sync_subject"
+if ! check; then
+	echo "check-conflict-hotspots read a sync target from a commit body" >&2
+	exit 1
+fi
+
+# A later real merge moves the upstream merge-base past the recorded target.
+git -C "$fixture" merge -q -s ours --no-commit upstream/main
+git -C "$fixture" show upstream/main:.a.txt >"$fixture/.a.txt"
+printf 'fork addition\n' >>"$fixture/.a.txt"
+git -C "$fixture" add .a.txt
+git -C "$fixture" commit -qm "merge newer upstream"
+if ! check; then
+	echo "check-conflict-hotspots measured a later merge against a stale sync target" >&2
+	exit 1
+fi
+
+# A malformed target fails by default, but an explicit base does not need it.
+git -C "$fixture" commit -q --allow-empty -m "chore: sync with upstream Ghostty main (oops)"
+if check 2>/dev/null; then
+	echo "check-conflict-hotspots accepted a malformed sync subject" >&2
+	exit 1
+fi
+if ! check upstream/main || ! BASE=upstream/main check; then
+	echo "check-conflict-hotspots parsed the sync subject despite an explicit base" >&2
 	exit 1
 fi

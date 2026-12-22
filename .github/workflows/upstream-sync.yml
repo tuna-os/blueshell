@@ -8,12 +8,24 @@ name: upstream-sync
 #
 # Either path runs the toolbox/Zig build to make sure upstream's
 # changes didn't break ours.
+#
+# Dispatching with `record_sync_sha` runs only `record-ancestry` instead:
+# it records an upstream commit as merged after its content has landed as a
+# squash commit, without changing any files. See UPSTREAM_SYNC.md.
 
 on:
   schedule:
     # Mondays 09:00 UTC
     - cron: '0 9 * * 1'
   workflow_dispatch:
+    inputs:
+      record_sync_sha:
+        description: >-
+          Full upstream SHA to record as merged, only after its sync landed
+          as a squash commit. Leave empty for a normal sync run.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -24,6 +36,7 @@ concurrency:
 
 jobs:
   rebase:
+    if: inputs.record_sync_sha == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -225,3 +238,79 @@ jobs:
           echo "- upstream: ${UPSTREAM_SHORT}" >> "$GITHUB_STEP_SUMMARY"
           echo "- skipped (up to date, or a sync PR is already open): ${SKIPPED}" >> "$GITHUB_STEP_SUMMARY"
           echo "- clean rebase: ${CLEAN}" >> "$GITHUB_STEP_SUMMARY"
+
+  # A squash-merged sync carries upstream's content but not its history, so
+  # the next rebase would replay the same commits. This records the ancestry
+  # with a merge commit that leaves the tree unchanged.
+  record-ancestry:
+    if: >-
+      github.repository == 'tuna-os/blueshell' &&
+      github.ref == 'refs/heads/ptyxis-port' &&
+      inputs.record_sync_sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout ptyxis-port
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ptyxis-port
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure git author
+        run: |
+          git config user.name "ptyxis-port-sync"
+          git config user.email "ptyxis-port-sync@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/ghostty-org/ghostty.git
+          git fetch --no-tags upstream main
+
+      - name: Record upstream ancestry
+        env:
+          SYNC_SHA: ${{ inputs.record_sync_sha }}
+        run: |
+          if ! [[ "$SYNC_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::record_sync_sha must be a full 40-character lowercase commit SHA."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$SYNC_SHA" upstream/main; then
+            echo "::error::${SYNC_SHA} is not an ancestor of upstream/main."
+            exit 1
+          fi
+
+          # The content must already be here. --grep also matches commit
+          # bodies, so check each subject.
+          subject_re='^chore: sync with upstream Ghostty main \(([0-9a-f]{7,40})\)'
+          landed=false
+          while IFS= read -r subject; do
+            if [[ "$subject" =~ $subject_re && "$SYNC_SHA" == "${BASH_REMATCH[1]}"* ]]; then
+              landed=true
+            fi
+          done < <(git log --format=%s --grep='^chore: sync with upstream Ghostty main (' HEAD)
+          if [ "$landed" != true ]; then
+            echo "::error::ptyxis-port has no sync commit for ${SYNC_SHA}."
+            exit 1
+          fi
+
+          if git merge-base --is-ancestor "$SYNC_SHA" HEAD; then
+            echo "::notice::ptyxis-port already contains upstream ${SYNC_SHA}."
+            exit 0
+          fi
+
+          short="$(git rev-parse --short "$SYNC_SHA")"
+          git merge -s ours --no-ff -m "chore: record upstream ancestry for ${short}" "$SYNC_SHA"
+
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^1^{tree}')" ]; then
+            echo "::error::The ancestry merge changed the tree."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$SYNC_SHA" HEAD; then
+            echo "::error::${SYNC_SHA} is still not an ancestor of HEAD."
+            exit 1
+          fi
+          git push origin HEAD:refs/heads/ptyxis-port

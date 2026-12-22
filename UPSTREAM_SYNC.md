@@ -32,6 +32,22 @@ resumes.
 > upstream-sync` — on the conflict path only, so the workflow looked
 > fine on any week that rebased cleanly.
 
+**Recording ancestry after a squash merge.** A sync PR that lands as a
+squash commit brings in upstream's content but not its history, so the
+next run would replay the same upstream commits. Only after that content
+is on `ptyxis-port`, dispatch the workflow there with the full upstream SHA:
+
+```bash
+gh workflow run upstream-sync.yml --repo tuna-os/blueshell \
+  --ref ptyxis-port -f record_sync_sha=<40-character upstream SHA>
+```
+
+With `record_sync_sha` set, the rebase is skipped. The `record-ancestry`
+job checks that `ptyxis-port` has a
+`chore: sync with upstream Ghostty main (<sha>)` commit for that SHA, then
+pushes a `git merge -s ours` commit that changes no files. Leave the input
+empty for a normal sync run.
+
 ### 2. The conflict map — `CONFLICT_HOTSPOTS.md`
 
 Every upstream file we modify is listed there with *what* we changed,

@@ -34,14 +34,10 @@ jobs:
             /zig
 
       - name: Setup Nix
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        uses: cachix/install-nix-action@v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-          extra_nix_config: |
-            connect-timeout = 60
-            download-attempts = 10
-            accept-flake-config = true
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: cachix/cachix-action@v18
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -70,9 +66,6 @@ jobs:
           source-dir: upload
           destination-dir: ./
 
-      - name: Fetch the Nix dev shell
-        uses: $/.github/actions/nix-develop-prefetch
-
       - name: Run zig fetch
         env:
           FILENAME: ${{ steps.download.outputs.filename }}
@@ -93,7 +86,7 @@ jobs:
         run: nix build .#ghostty
 
       - name: Create pull request
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        uses: peter-evans/create-pull-request@v8.1.4
         with:
           title: Update iTerm2 colorschemes
           base: main

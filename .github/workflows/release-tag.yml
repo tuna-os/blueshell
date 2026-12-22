@@ -105,21 +105,14 @@ jobs:
             /nix
             /zig
 
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: cachix/install-nix-action@v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
-          extra_nix_config: |
-            connect-timeout = 60
-            download-attempts = 10
-            accept-flake-config = true
 
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: cachix/cachix-action@v18
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-
-      - name: Fetch the Nix dev shell
-        uses: $/.github/actions/nix-develop-prefetch
 
       - name: Create Tarball
         run: |
@@ -176,11 +169,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
         with:
           determinate: true
-          extra-conf: |
-            connect-timeout = 60
-            download-attempts = 10
-            accept-flake-config = true
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: cachix/cachix-action@v18
         with:
           name: ghostty
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -200,9 +189,6 @@ jobs:
           curl -L https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip > sparkle.zip
           unzip sparkle.zip
           echo "$(pwd)/bin" >> $GITHUB_PATH
-
-      - name: Fetch the Nix dev shell
-        uses: $/.github/actions/nix-develop-prefetch
 
       # GhosttyKit is the framework that is built from Zig for our native
       # Mac app to access. Build this in release mode.
@@ -237,12 +223,6 @@ jobs:
           # Updater
           /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SPARKLE_KEY_PUB" "macos/build/Release/Ghostty.app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :SUEnableAutomaticChecks" "macos/build/Release/Ghostty.app/Contents/Info.plist"
-
-      # Finder rewrites accented file names in decomposed Unicode (NFD)
-      # when the app is dragged out of the DMG, which would no longer match
-      # the names sealed by the signature. Store them that way before signing.
-      - name: Decompose resource file names
-        run: .github/scripts/macos-nfd-filenames.sh macos/build/Release/Ghostty.app
 
       - name: Codesign app bundle
         env:
@@ -342,7 +322,11 @@ jobs:
           SENTRY_CLI_VERSION: 2.57.0
           SENTRY_INSTALLER_SHA256: 526cc0111370d37fda6c8c16b338ae3d341028adb6cebd8e9e0c1077a8421ba0
         run: |
-          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
+          installer="${RUNNER_TEMP}/install-sentry-cli.sh"
+          curl --fail --show-error --silent --location \
+            --output "$installer" https://sentry.io/get-cli/
+          echo "${SENTRY_INSTALLER_SHA256}  ${installer}" | sha256sum --check --strict
+          bash "$installer"
 
       - name: Download macOS Artifacts
         uses: actions/download-artifact@v8.0.2

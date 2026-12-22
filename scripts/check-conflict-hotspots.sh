@@ -30,44 +30,59 @@ if [ ! -f "$hotspots_file" ]; then
 	exit 1
 fi
 
+upstream_url="https://github.com/ghostty-org/ghostty.git"
 base=""
-# A moving upstream/main can make merge-base rewind past the target used by a sync.
-sync_subject="$(git log -n 1 --format=%s --grep='^chore: sync with upstream Ghostty main (')"
-sync_target="$(printf '%s\n' "$sync_subject" | sed -n 's/^chore: sync with upstream Ghostty main (\([0-9a-f]\{7,40\}\))$/\1/p')"
-if [ -n "$sync_subject" ] && [ -z "$sync_target" ]; then
-	echo "check-conflict-hotspots: malformed upstream sync target in commit subject: $sync_subject" >&2
-	exit 1
-fi
-
 if [ -n "${1:-}" ]; then
 	base="$1"
 elif [ -n "${BASE:-}" ]; then
 	base="$BASE"
-elif [ -n "$sync_target" ]; then
-	base="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
-	if [ -z "$base" ]; then
-		git fetch --quiet --filter=blob:none https://github.com/ghostty-org/ghostty.git main 2>/dev/null || true
-		base="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
-	fi
-	if [ -z "$base" ]; then
-		echo "check-conflict-hotspots: upstream sync target $sync_target is not available locally" >&2
+else
+	# A sync that lands as an ordinary commit does not move the upstream
+	# merge-base, so its subject records the target. A squash merge appends
+	# " (#<PR>)". --grep also matches commit bodies, so filter the subjects.
+	sync_subject="$(git log --format=%s --grep='^chore: sync with upstream Ghostty main (' \
+		| awk '/^chore: sync with upstream Ghostty main \(/ && !seen++')"
+	sync_target="$(printf '%s\n' "$sync_subject" | sed -nE 's/^chore: sync with upstream Ghostty main \(([0-9a-f]{7,40})\)( \(#[0-9]+\))?$/\1/p')"
+	if [ -n "$sync_subject" ] && [ -z "$sync_target" ]; then
+		echo "check-conflict-hotspots: malformed upstream sync target in commit subject: $sync_subject" >&2
 		exit 1
 	fi
-elif git rev-parse --verify upstream/main >/dev/null 2>&1; then
-	base="$(git merge-base HEAD upstream/main)"
-elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
-	base="$(git merge-base HEAD ghostty/main)"
-elif git fetch --quiet --filter=blob:none https://github.com/ghostty-org/ghostty.git main 2>/dev/null \
-	&& git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 \
-	&& git merge-base HEAD FETCH_HEAD >/dev/null 2>&1; then
-	# CI checkouts have no ghostty remote. The patch-size budgets are measured
-	# against the real upstream merge-base, so use it rather than the stale
-	# first-fork-commit fallback below, which never advances across syncs.
-	base="$(git merge-base HEAD FETCH_HEAD)"
-else
-	first_fork_commit="$(git log --grep='^ptyxis-port: M1+M2' -n 1 --format='%H')"
-	if [ -n "$first_fork_commit" ]; then
-		base="$(git rev-parse "${first_fork_commit}^")"
+
+	if git rev-parse --verify upstream/main >/dev/null 2>&1; then
+		base="$(git merge-base HEAD upstream/main)"
+	elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
+		base="$(git merge-base HEAD ghostty/main)"
+	elif git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null \
+		&& git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 \
+		&& git merge-base HEAD FETCH_HEAD >/dev/null 2>&1; then
+		# CI checkouts have no ghostty remote. The patch-size budgets are measured
+		# against the real upstream merge-base, so use it rather than the stale
+		# first-fork-commit fallback below, which never advances across syncs.
+		base="$(git merge-base HEAD FETCH_HEAD)"
+	fi
+
+	if [ -n "$sync_target" ]; then
+		target="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
+		if [ -z "$target" ]; then
+			# A local upstream ref can predate the sync target.
+			git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null || true
+			target="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
+		fi
+		if [ -z "$target" ]; then
+			echo "check-conflict-hotspots: upstream sync target $sync_target is not available locally" >&2
+			exit 1
+		fi
+		# Once a later sync moves the merge-base past the target, the target is stale.
+		if [ -z "$base" ] || git merge-base --is-ancestor "$base" "$target"; then
+			base="$target"
+		fi
+	fi
+
+	if [ -z "$base" ]; then
+		first_fork_commit="$(git log --grep='^ptyxis-port: M1+M2' -n 1 --format='%H')"
+		if [ -n "$first_fork_commit" ]; then
+			base="$(git rev-parse "${first_fork_commit}^")"
+		fi
 	fi
 fi
 
