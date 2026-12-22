@@ -59,10 +59,8 @@ else
 		# first-fork-commit fallback below, which never advances across syncs.
 		upstream_ref="FETCH_HEAD"
 	fi
-	if [ -n "$upstream_ref" ]; then
-		base="$(git merge-base HEAD "$upstream_ref" || true)"
-	fi
 
+	target=""
 	if [ -n "$sync_target" ]; then
 		# Only a commit in upstream's history may become the base. Otherwise a
 		# subject naming a fork commit would hide the fork's patch.
@@ -75,17 +73,26 @@ else
 			# A local upstream ref can predate the sync target.
 			if git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null; then
 				upstream_ref="FETCH_HEAD"
-			fi
-			if ! is_upstream_target; then
-				echo "check-conflict-hotspots: sync target $sync_target is not a known upstream commit." >&2
-				echo "If $upstream_url is unreachable, fetch it and pass the base as an argument or BASE." >&2
-				exit 1
+				if ! is_upstream_target; then
+					echo "check-conflict-hotspots: sync target $sync_target is not an upstream commit." >&2
+					exit 1
+				fi
+			else
+				# Offline, use the base that applied before targets were recorded. An
+				# unverified target must not become the base.
+				echo "check-conflict-hotspots: warning: cannot verify sync target $sync_target without $upstream_url;" >&2
+				echo "using an older base, which can report false drift. Pass the base as an argument or BASE." >&2
+				target=""
 			fi
 		fi
-		# Once a later sync moves the merge-base past the target, the target is stale.
-		if [ -z "$base" ] || git merge-base --is-ancestor "$base" "$target"; then
-			base="$target"
-		fi
+	fi
+
+	if [ -n "$upstream_ref" ]; then
+		base="$(git merge-base HEAD "$upstream_ref" || true)"
+	fi
+	# Once a later sync moves the merge-base past the target, the target is stale.
+	if [ -n "$target" ] && { [ -z "$base" ] || git merge-base --is-ancestor "$base" "$target"; }; then
+		base="$target"
 	fi
 
 	if [ -z "$base" ]; then

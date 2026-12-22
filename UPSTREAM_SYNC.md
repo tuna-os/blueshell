@@ -50,6 +50,13 @@ every upstream file that differs must be a listed patch within its budget.
 The job then pushes a `git merge -s ours` commit that changes no files.
 Leave the input empty for a normal sync run.
 
+The job pushes straight to `ptyxis-port`, so it runs in the
+`upstream-ancestry` environment. Before the first dispatch, create that
+environment under Settings → Environments, add required reviewers, and limit
+its deployment branches to `ptyxis-port`. GitHub creates a missing
+environment with no protection, so without this setup nobody has to approve
+the push. Only the push step receives the write token.
+
 ### 2. The conflict map — `CONFLICT_HOTSPOTS.md`
 
 Every upstream file we modify is listed there with *what* we changed,

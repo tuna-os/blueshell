@@ -68,15 +68,29 @@ printf 'over budget %s\n' 1 2 3 >>"$fixture/.a.txt"
 git -C "$fixture" commit -qam "grow the fork patch"
 fork_commit="$(git -C "$fixture" rev-parse --short=9 HEAD)"
 git -C "$fixture" commit -q --allow-empty -m "chore: sync with upstream Ghostty main ($fork_commit)"
+# Offline, the target cannot be verified, so the real merge-base still applies.
+if check >"$tmpdir/output" 2>&1; then
+	echo "check-conflict-hotspots took an unverified fork commit as the upstream base" >&2
+	exit 1
+fi
+if ! grep -q "exceed their budget" "$tmpdir/output"; then
+	cat "$tmpdir/output" >&2
+	echo "check-conflict-hotspots did not measure the fork patch while offline" >&2
+	exit 1
+fi
+# Online, the invalid target itself is the error.
+git clone -q --bare "$fixture" "$tmpdir/no-upstream"
+git -C "$tmpdir/no-upstream" update-ref refs/heads/main "$(git -C "$fixture" rev-parse upstream/main)"
 if check >"$tmpdir/output" 2>&1; then
 	echo "check-conflict-hotspots took a fork commit as the upstream base" >&2
 	exit 1
 fi
-if ! grep -q "$fork_commit is not a known upstream commit" "$tmpdir/output"; then
+if ! grep -q "$fork_commit is not an upstream commit" "$tmpdir/output"; then
 	cat "$tmpdir/output" >&2
 	echo "check-conflict-hotspots did not name the invalid sync target" >&2
 	exit 1
 fi
+rm -rf "$tmpdir/no-upstream"
 git -C "$fixture" reset -q --hard HEAD~2
 
 # Only a commit subject records a sync; a body that quotes one does not.
@@ -105,5 +119,29 @@ if check 2>/dev/null; then
 fi
 if ! check upstream/main || ! BASE=upstream/main check; then
 	echo "check-conflict-hotspots parsed the sync subject despite an explicit base" >&2
+	exit 1
+fi
+git -C "$fixture" reset -q --hard HEAD~1
+
+# With no upstream ref and no network, a recorded target must not stop the
+# checker: it warns and measures from the parent of the first fork commit.
+offline="$tmpdir/offline"
+git clone -q --single-branch --branch fork "$fixture" "$offline"
+git -C "$offline" config user.name "Conflict hotspot test"
+git -C "$offline" config user.email "hotspot-test@example.invalid"
+git -C "$offline" config "url.$tmpdir/no-upstream.insteadOf" \
+	https://github.com/ghostty-org/ghostty.git
+git -C "$offline" switch -qc offline "$base"
+printf 'fork addition\n' >>"$offline/.a.txt"
+git -C "$offline" commit -qam "ptyxis-port: M1+M2"
+git -C "$offline" commit -q --allow-empty -m "$sync_subject"
+if ! (cd "$offline" && bash scripts/check-conflict-hotspots.sh) >"$tmpdir/output" 2>&1; then
+	cat "$tmpdir/output" >&2
+	echo "check-conflict-hotspots failed because upstream is unreachable" >&2
+	exit 1
+fi
+if ! grep -q "cannot verify sync target" "$tmpdir/output"; then
+	cat "$tmpdir/output" >&2
+	echo "check-conflict-hotspots did not warn about the unverified sync target" >&2
 	exit 1
 fi

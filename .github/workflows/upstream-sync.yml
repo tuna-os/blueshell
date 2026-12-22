@@ -249,6 +249,8 @@ jobs:
       inputs.record_sync_sha != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Required reviewers on this environment approve each run (UPSTREAM_SYNC.md).
+    environment: upstream-ancestry
     permissions:
       contents: write
 
@@ -258,7 +260,7 @@ jobs:
         with:
           ref: ptyxis-port
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Configure git author
         run: |
@@ -277,5 +279,10 @@ jobs:
         run: bash scripts/record-upstream-ancestry.sh
 
       - name: Push
-        # Nothing to push when the commit was already an ancestor.
-        run: git push origin HEAD:refs/heads/ptyxis-port
+        # The only step that gets the write token. Never a force push; there
+        # is nothing to push when the commit was already an ancestor.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ptyxis-port
