@@ -21,7 +21,7 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | `test`, `test-simd`, `test-sentry-linux`, `test-i18n`, `build-linux-libghostty`, `build-flatpak` | `upstream-tests.yml` `test-core` (default `zig build test` also in `zig-test.yml`) |
 | `test-gtk` | `test-gtk` (x11 × wayland matrix) |
 | `build-linux` | `ptyxis-tests.yml` (x86_64) |
-| `test-lib-vt`, `test-lib-vt-pkgconfig`, `build-cmake`, `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` (report-only), `zig-fmt` | `zig-fmt`, `test-lib-vt`, `test-lib-vt-pkgconfig` (with `build-cmake`), `build-dist-lib-vt`, `test-pkg-linux`, `test-fuzz-libghostty`, `test-esctest` |
+| `test-lib-vt`, `test-lib-vt-pkgconfig`, `build-cmake`, `build-dist-lib-vt`, `test-pkg-linux`, `test-esctest` (report-only), `zig-fmt` | `zig-fmt`, `test-lib-vt`, `test-lib-vt-pkgconfig` (with `build-cmake`), `build-dist-lib-vt`, `test-pkg-linux`, `test-esctest` |
 
 ## Not run, with blockers
 
@@ -31,6 +31,7 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | `-fsys=simdutf` in `test-lib-vt-pkgconfig` | `libsimdutf-dev` is not packaged in Ubuntu 24.04 (the `test-lib-vt` runner) |
 | `-fsys=gtk4-layer-shell` paths | `libgtk4-layer-shell-dev` is not packaged in Ubuntu 24.04; built with `-fno-sys=gtk4-layer-shell` |
 | `build-linux` aarch64 | no known GitHub-hosted arm64 runner image with libadwaita >= 1.7 (`ubuntu-24.04-arm` ships 1.5, which fails `gtk_blueprint_check`) |
+| `test-fuzz-libghostty` | needs AFL++ built against LLVM 22 to match the bitcode Zig 0.17 emits (upstream gets it from `nix develop`); Ubuntu 24.04 packages afl++ 4.09c, which predates LLVM 22; feasible follow-up once a matching package exists |
 | `translations`, `blueprint-compiler`, `test-kaitai`, `valgrind`, `build-dist`, `test-debian-13`, `build-snap`, `trigger-snap`, `trigger-flatpak` | not yet ported; feasible follow-ups on Ubuntu (`valgrind`/`test-debian-13` need extra packages or a container; snap/flatpak triggers need upstream secrets) |
 | `build-examples-zig`, `build-examples-cmake`, `build-libghostty-vt`, `build-libghostty-vt-freestanding`, `-wasm`, `-features` | not yet ported; libghostty-vt packaging jobs, feasible follow-up (macOS/Windows/Android variants out of scope) |
 | macOS jobs (`test-macos`, `build-macos*`, Swift lint, xcframework) | no macOS runner; deliberately out of scope per ROADMAP |

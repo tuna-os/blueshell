@@ -276,7 +276,7 @@ pub fn restartSubprocess(
     data.read_thread_pipe = pipe[1];
 
     // Arm a new process-exit watcher.
-    if (self.subprocess.process) |v| switch (v) {
+    if (self.subprocess.process) |*v| switch (v.*) {
         .fork_exec => |cmd| {
             if (cmd.pid) |pid| {
                 data.process = try xev.Process.init(pid);

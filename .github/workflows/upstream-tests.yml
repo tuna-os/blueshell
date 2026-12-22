@@ -462,53 +462,6 @@ jobs:
           [ "$fetched" = 1 ] || exit 1
           zig build test
 
-  test-fuzz-libghostty:
-    name: Upstream test-fuzz-libghostty
-    if: >-
-      github.event_name != 'pull_request' ||
-      startsWith(github.head_ref, 'upstream-sync/') ||
-      contains(github.event.pull_request.labels.*.name, 'upstream-sync')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
-          persist-credentials: false
-
-      - name: Install toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            afl++ llvm
-
-      - name: Setup Zig
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-
-      - name: Cache zig packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/zig
-          key: zig-pkg-${{ hashFiles('build.zig.zon') }}
-
-      - name: Fetch zig dependencies (with retry)
-        run: |
-          for i in 1 2 3 4 5; do
-            if zig build --fetch=all -Demit-lib-vt; then exit 0; fi
-            echo "fetch attempt $i failed; retrying in $((i * 30))s"
-            sleep $((i * 30))
-          done
-          exit 1
-
-      # Upstream `test-fuzz-libghostty`.
-      - name: Build fuzzer harness
-        working-directory: test/fuzz-libghostty
-        run: |
-          afl-cc --version
-          zig build
-
   test-esctest:
     name: Upstream test-esctest (report-only)
     if: >-

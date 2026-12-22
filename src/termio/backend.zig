@@ -404,6 +404,8 @@ test "Adopt backend union dispatches resize to the adopt variant" {
 }
 
 test "Adopt restartSubprocess is a no-op and does not touch exec" {
+    // The `none` runtime's App has no `wakeup`, which the exec restart path needs to compile.
+    if (comptime @import("../build_config.zig").app_runtime == .none) return error.SkipZigTest;
     const testing = std.testing;
     try skipAdoptTest();
 
