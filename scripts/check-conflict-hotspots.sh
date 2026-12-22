@@ -48,29 +48,39 @@ else
 		exit 1
 	fi
 
+	upstream_ref=""
 	if git rev-parse --verify upstream/main >/dev/null 2>&1; then
-		base="$(git merge-base HEAD upstream/main)"
+		upstream_ref="upstream/main"
 	elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
-		base="$(git merge-base HEAD ghostty/main)"
-	elif git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null \
-		&& git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 \
-		&& git merge-base HEAD FETCH_HEAD >/dev/null 2>&1; then
+		upstream_ref="ghostty/main"
+	elif git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null; then
 		# CI checkouts have no ghostty remote. The patch-size budgets are measured
 		# against the real upstream merge-base, so use it rather than the stale
 		# first-fork-commit fallback below, which never advances across syncs.
-		base="$(git merge-base HEAD FETCH_HEAD)"
+		upstream_ref="FETCH_HEAD"
+	fi
+	if [ -n "$upstream_ref" ]; then
+		base="$(git merge-base HEAD "$upstream_ref" || true)"
 	fi
 
 	if [ -n "$sync_target" ]; then
-		target="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
-		if [ -z "$target" ]; then
+		# Only a commit in upstream's history may become the base. Otherwise a
+		# subject naming a fork commit would hide the fork's patch.
+		is_upstream_target() {
+			target="$(git rev-parse --verify --quiet "${sync_target}^{commit}")" \
+				&& [ -n "$upstream_ref" ] \
+				&& git merge-base --is-ancestor "$target" "$upstream_ref"
+		}
+		if ! is_upstream_target; then
 			# A local upstream ref can predate the sync target.
-			git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null || true
-			target="$(git rev-parse --verify "${sync_target}^{commit}" 2>/dev/null || true)"
-		fi
-		if [ -z "$target" ]; then
-			echo "check-conflict-hotspots: upstream sync target $sync_target is not available locally" >&2
-			exit 1
+			if git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null; then
+				upstream_ref="FETCH_HEAD"
+			fi
+			if ! is_upstream_target; then
+				echo "check-conflict-hotspots: sync target $sync_target is not a known upstream commit." >&2
+				echo "If $upstream_url is unreachable, fetch it and pass the base as an argument or BASE." >&2
+				exit 1
+			fi
 		fi
 		# Once a later sync moves the merge-base past the target, the target is stale.
 		if [ -z "$base" ] || git merge-base --is-ancestor "$base" "$target"; then

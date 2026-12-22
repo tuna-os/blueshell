@@ -271,46 +271,11 @@ jobs:
           git fetch --no-tags upstream main
 
       - name: Record upstream ancestry
+        # Fails unless the tree already holds that commit's content.
         env:
           SYNC_SHA: ${{ inputs.record_sync_sha }}
-        run: |
-          if ! [[ "$SYNC_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::record_sync_sha must be a full 40-character lowercase commit SHA."
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$SYNC_SHA" upstream/main; then
-            echo "::error::${SYNC_SHA} is not an ancestor of upstream/main."
-            exit 1
-          fi
+        run: bash scripts/record-upstream-ancestry.sh
 
-          # The content must already be here. --grep also matches commit
-          # bodies, so check each subject.
-          subject_re='^chore: sync with upstream Ghostty main \(([0-9a-f]{7,40})\)'
-          landed=false
-          while IFS= read -r subject; do
-            if [[ "$subject" =~ $subject_re && "$SYNC_SHA" == "${BASH_REMATCH[1]}"* ]]; then
-              landed=true
-            fi
-          done < <(git log --format=%s --grep='^chore: sync with upstream Ghostty main (' HEAD)
-          if [ "$landed" != true ]; then
-            echo "::error::ptyxis-port has no sync commit for ${SYNC_SHA}."
-            exit 1
-          fi
-
-          if git merge-base --is-ancestor "$SYNC_SHA" HEAD; then
-            echo "::notice::ptyxis-port already contains upstream ${SYNC_SHA}."
-            exit 0
-          fi
-
-          short="$(git rev-parse --short "$SYNC_SHA")"
-          git merge -s ours --no-ff -m "chore: record upstream ancestry for ${short}" "$SYNC_SHA"
-
-          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'HEAD^1^{tree}')" ]; then
-            echo "::error::The ancestry merge changed the tree."
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$SYNC_SHA" HEAD; then
-            echo "::error::${SYNC_SHA} is still not an ancestor of HEAD."
-            exit 1
-          fi
-          git push origin HEAD:refs/heads/ptyxis-port
+      - name: Push
+        # Nothing to push when the commit was already an ancestor.
+        run: git push origin HEAD:refs/heads/ptyxis-port

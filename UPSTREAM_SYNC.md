@@ -43,10 +43,12 @@ gh workflow run upstream-sync.yml --repo tuna-os/blueshell \
 ```
 
 With `record_sync_sha` set, the rebase is skipped. The `record-ancestry`
-job checks that `ptyxis-port` has a
-`chore: sync with upstream Ghostty main (<sha>)` commit for that SHA, then
-pushes a `git merge -s ours` commit that changes no files. Leave the input
-empty for a normal sync run.
+job runs `scripts/record-upstream-ancestry.sh`, which refuses unless
+`ptyxis-port` has a `chore: sync with upstream Ghostty main (<sha>)` commit
+for that SHA and the conflict-map check passes with that SHA as its base:
+every upstream file that differs must be a listed patch within its budget.
+The job then pushes a `git merge -s ours` commit that changes no files.
+Leave the input empty for a normal sync run.
 
 ### 2. The conflict map — `CONFLICT_HOTSPOTS.md`
 

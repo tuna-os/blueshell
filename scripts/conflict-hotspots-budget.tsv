@@ -9,7 +9,7 @@
 3	.github/pinact.yml
 8	.github/workflows/clean-artifacts.yml
 16	.github/workflows/flatpak.yml
-28	.github/workflows/milestone.yml
+26	.github/workflows/milestone.yml
 30	.github/workflows/nix.yml
 19	.github/workflows/publish-tag.yml
 128	.github/workflows/release-tag.yml
@@ -23,9 +23,9 @@
 31	.github/workflows/vouch-manage-by-issue.yml
 29	.github/workflows/vouch-sync-codeowners.yml
 4	.gitignore
-4	AGENTS.md
+3	AGENTS.md
 237	CONTRIBUTING.md
-421	HACKING.md
+418	HACKING.md
 499	README.md
 8	build.zig.zon
 60	flatpak/com.mitchellh.ghostty-debug.yml
@@ -36,9 +36,9 @@
 67	src/apprt/gtk/build/gresource.zig
 3	src/apprt/gtk/class.zig
 2	src/apprt/gtk/class/Overrides.zig
-484	src/apprt/gtk/class/application.zig
+446	src/apprt/gtk/class/application.zig
 1	src/apprt/gtk/class/split_tree.zig
-45	src/apprt/gtk/class/surface.zig
+41	src/apprt/gtk/class/surface.zig
 105	src/apprt/gtk/class/tab.zig
 547	src/apprt/gtk/class/window.zig
 1	src/apprt/gtk/ui/1.5/tab.blp
@@ -47,7 +47,6 @@
 253	src/config/Config.zig
 11	src/config/theme.zig
 1	src/main_ghostty.zig
-16	src/os/flatpak.zig
 241	src/termio/Exec.zig
 14	src/termio/Thread.zig
 300	src/termio/backend.zig

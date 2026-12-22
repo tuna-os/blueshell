@@ -20,6 +20,9 @@ git -C "$fixture" config user.email "hotspot-test@example.invalid"
 git -C "$fixture" add .
 git -C "$fixture" commit -qm "fixture base"
 base="$(git -C "$fixture" rev-parse HEAD)"
+# Keep the checker's upstream fetch off the network.
+git -C "$fixture" config "url.$tmpdir/no-upstream.insteadOf" \
+	https://github.com/ghostty-org/ghostty.git
 
 git -C "$fixture" switch -qc upstream-base
 python3 - "$fixture/.a.txt" <<'PY'
@@ -58,6 +61,23 @@ if ! check; then
 	echo "check-conflict-hotspots rejected a squash-merged sync subject" >&2
 	exit 1
 fi
+
+# The subject cannot move the base to a commit that is not upstream's, which
+# would hide the fork's patch from the budget.
+printf 'over budget %s\n' 1 2 3 >>"$fixture/.a.txt"
+git -C "$fixture" commit -qam "grow the fork patch"
+fork_commit="$(git -C "$fixture" rev-parse --short=9 HEAD)"
+git -C "$fixture" commit -q --allow-empty -m "chore: sync with upstream Ghostty main ($fork_commit)"
+if check >"$tmpdir/output" 2>&1; then
+	echo "check-conflict-hotspots took a fork commit as the upstream base" >&2
+	exit 1
+fi
+if ! grep -q "$fork_commit is not a known upstream commit" "$tmpdir/output"; then
+	cat "$tmpdir/output" >&2
+	echo "check-conflict-hotspots did not name the invalid sync target" >&2
+	exit 1
+fi
+git -C "$fixture" reset -q --hard HEAD~2
 
 # Only a commit subject records a sync; a body that quotes one does not.
 git -C "$fixture" commit -q --allow-empty -m "Merge pull request #339" -m "$sync_subject"

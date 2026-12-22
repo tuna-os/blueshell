@@ -673,22 +673,6 @@ worker-lifecycle tests.
 
 ---
 
-## `src/os/flatpak.zig` — LOW risk
-
-**What we changed:** backported ghostty-org/ghostty commit `e92100b`
-("flatpak: fix FD passing to host command", fixes ghostty#15496). The
-`{uh}` values now carry the `g_unix_fd_list_append` indices instead of
-the raw fd numbers, which flatpak 1.18.5+ honours.
-
-**Why it can break:** unlikely. Upstream has the identical change, so the
-next weekly rebase should absorb it and drop this hotspot. Blueshell's
-Flatpak cannot spawn a shell from its own sandbox without it.
-
-**Resolution recipe:** drop this patch once the upstream base contains
-`e92100b`; keep it until then so the published Flatpak stays usable.
-
----
-
 ## `.github/pinact.yml` — LOW risk
 
 **What we changed:** removed the `ignore_actions` exception for
