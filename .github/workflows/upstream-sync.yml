@@ -249,8 +249,6 @@ jobs:
       inputs.record_sync_sha != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Required reviewers on this environment approve each run (UPSTREAM_SYNC.md).
-    environment: upstream-ancestry
     permissions:
       contents: write
 

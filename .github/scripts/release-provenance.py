@@ -12,8 +12,13 @@ field from the git tree and embeds it in the release notes:
   branch, and fork commit;
 * ``json`` writes the same values as a release sidecar asset.
 
-The upstream base is ``git merge-base HEAD <upstream>`` — the exact upstream
-commit the fork's patch set is rebased on. It is never typed by hand.
+The upstream base is the newest upstream commit whose content the build holds.
+Normally that is ``git merge-base HEAD <upstream>``. A sync that lands as a
+squash commit does not move the merge-base, so until its ancestry is recorded
+the base is the commit named by the newest ``chore: sync with upstream Ghostty
+main (<sha>)`` subject. That commit must be in upstream's history; a malformed
+or unverifiable subject is an error. ``scripts/check-conflict-hotspots.sh``
+picks its base by the same rule.
 
 Exit status is non-zero on any missing or mismatched provenance.
 """
@@ -36,6 +41,11 @@ BLOCK_BEGIN = "<!-- blueshell-release-provenance:begin -->"
 BLOCK_END = "<!-- blueshell-release-provenance:end -->"
 MARKER_RE = re.compile(r"<!-- blueshell-release-provenance: (\{.*\}) -->")
 HEX40_RE = re.compile(r"[0-9a-f]{40}")
+SYNC_SUBJECT_PREFIX = "chore: sync with upstream Ghostty main ("
+# A squash merge appends " (#<PR>)" to the subject.
+SYNC_SUBJECT_RE = re.compile(
+    r"chore: sync with upstream Ghostty main \(([0-9a-f]{7,40})\)( \(#[0-9]+\))?"
+)
 
 # Fields a published build must keep across the release, from the generated
 # notes to the verification run. Upstream tip/behind-count are informational:
@@ -75,6 +85,42 @@ def require_commit(value, field):
     return value
 
 
+def is_ancestor(repo, ancestor, descendant):
+    result = subprocess.run(
+        ["git", "-C", str(repo), "merge-base", "--is-ancestor", ancestor, descendant],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode not in (0, 1):
+        raise ProvenanceError(f"git merge-base --is-ancestor failed: {result.stderr.strip()}")
+    return result.returncode == 0
+
+
+def find_sync_target(repo, fork_commit, upstream_ref):
+    """Return the verified upstream commit of the newest sync commit, or None."""
+    # --grep also matches commit bodies, so filter the subjects.
+    subjects = git(
+        repo, "log", "--format=%s", f"--grep=^{SYNC_SUBJECT_PREFIX}", fork_commit
+    ).split("\n")
+    subject = next((s for s in subjects if s.startswith(SYNC_SUBJECT_PREFIX)), None)
+    if subject is None:
+        return None
+    match = SYNC_SUBJECT_RE.fullmatch(subject)
+    if not match:
+        raise ProvenanceError(f"malformed upstream sync target in commit subject: {subject!r}")
+    target = git(
+        repo, "rev-parse", "--verify", "--quiet", f"{match[1]}^{{commit}}", check=False
+    )
+    if not target:
+        raise ProvenanceError(f"sync target {match[1]} does not name a commit")
+    require_commit(target, "sync target")
+    # Otherwise a subject naming a fork commit would become the upstream base.
+    if not is_ancestor(repo, target, upstream_ref):
+        raise ProvenanceError(f"sync target {target} is not an upstream commit")
+    return target
+
+
 def detect_fork_branch(repo, fork_commit, hint=None):
     """Name the release branch from the refs that contain the build commit."""
     if hint:
@@ -105,10 +151,15 @@ def derive(repo, upstream_ref=DEFAULT_UPSTREAM_REF, fork_branch=None):
     fork_commit = require_commit(git(repo, "rev-parse", "HEAD"), "fork commit")
     upstream_base = git(repo, "merge-base", fork_commit, upstream_ref)
     require_commit(upstream_base, "upstream base")
-    # The merge-base must be an ancestor of the build. This is what makes the
-    # recorded base the commit the rebase actually landed on.
+    # The merge-base must be an ancestor of the build. This is what makes it
+    # the commit the last rebase or merge actually landed on.
     if git(repo, "merge-base", fork_commit, upstream_base) != upstream_base:
         raise ProvenanceError("upstream base is not an ancestor of the fork commit")
+    # A squash-landed sync leaves the merge-base behind. Once a later sync moves
+    # the merge-base past the target, the target is stale.
+    sync_target = find_sync_target(repo, fork_commit, upstream_ref)
+    if sync_target and is_ancestor(repo, upstream_base, sync_target):
+        upstream_base = sync_target
     upstream_tip = require_commit(git(repo, "rev-parse", upstream_ref), "upstream tip")
     behind = int(git(repo, "rev-list", "--count", f"{upstream_base}..{upstream_tip}"))
     return {
@@ -155,8 +206,8 @@ def render_section(provenance):
             BLOCK_BEGIN,
             "## Build provenance",
             "",
-            "Derived from this build's git tree. The upstream base is the Ghostty "
-            "commit this fork is rebased on; the release check re-derives it, so "
+            "Derived from this build's git history. The upstream base is the Ghostty "
+            "commit this fork was last synced to; the release check re-derives it, so "
             "it cannot be missing or stale.",
             "",
             "| Field | Value |",
@@ -238,7 +289,7 @@ def verify_notes(notes, expected):
 
 
 def ensure_upstream(repo, remote, url, ref, attempts=3):
-    """Fetch upstream's main so the rebased base can be derived, never assumed."""
+    """Fetch upstream's main so the upstream base can be derived, never assumed."""
     remotes = git(repo, "remote").splitlines()
     if remote in remotes:
         git(repo, "remote", "set-url", remote, url)
