@@ -468,7 +468,9 @@ jobs:
       github.event_name != 'pull_request' ||
       startsWith(github.head_ref, 'upstream-sync/') ||
       contains(github.event.pull_request.labels.*.name, 'upstream-sync')
-    runs-on: ubuntu-24.04
+    # Zig 0.17 emits LLVM 22 bitcode, which older clang cannot read. Ubuntu
+    # 24.04 has no clang-22 package; 26.04 does.
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -482,7 +484,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            afl++ llvm
+            afl++ clang-22 libclang-rt-22-dev
 
       - name: Setup Zig
         uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -505,6 +507,12 @@ jobs:
       # Upstream `test-fuzz-libghostty`.
       - name: Build fuzzer harness
         working-directory: test/fuzz-libghostty
+        env:
+          # The packaged afl++ is built for LLVM 21, so its compiler plugins
+          # cannot load into clang-22. LLVMNATIVE uses clang's own PCGUARD
+          # instrumentation instead of those plugins.
+          AFL_CC: clang-22
+          AFL_LLVM_INSTRUMENT: LLVMNATIVE
         run: |
           afl-cc --version
           zig build

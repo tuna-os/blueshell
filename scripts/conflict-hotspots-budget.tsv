@@ -50,7 +50,7 @@
 16	src/os/flatpak.zig
 241	src/termio/Exec.zig
 14	src/termio/Thread.zig
-300	src/termio/backend.zig
+302	src/termio/backend.zig
 8	src/termio/message.zig
 202	src/termio/shell_integration.zig
 

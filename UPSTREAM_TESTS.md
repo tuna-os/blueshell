@@ -4,7 +4,8 @@ Upstream's `.github/workflows/test.yml` stays inherited and guarded to
 `ghostty-org/ghostty` (it needs `namespace-profile-*` runners, Cachix and
 `nix develop`). The fork-owned `.github/workflows/upstream-tests.yml` runs the
 feasible Linux/GTK subset on GitHub-hosted runners (`ubuntu-26.04` for GTK jobs, since libadwaita >= 1.7
-is required; `ubuntu-24.04` for the non-GTK `test-lib-vt` job). It runs on
+is required, and for `test-fuzz-libghostty`, since Zig 0.17's LLVM 22 bitcode
+needs `clang-22`; `ubuntu-24.04` for the other non-GTK jobs). It runs on
 `workflow_dispatch`,
 `pull_request` for `upstream-sync/*` heads or the `upstream-sync` label, and a
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
