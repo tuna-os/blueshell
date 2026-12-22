@@ -25,7 +25,8 @@ mkdir -p "$OUT"
 # Isolated config. base_config seeds values that should be visible in
 # the shots (opacity slider at 0.9, hollow-block cursor, a custom
 # keybinding); individual shots append their own keys via write_config.
-export XDG_CONFIG_HOME="$(mktemp -d)"
+XDG_CONFIG_HOME="$(mktemp -d)" || fail "mktemp -d failed"
+export XDG_CONFIG_HOME
 export XDG_DATA_HOME="$XDG_CONFIG_HOME/data"
 export XDG_STATE_HOME="$XDG_CONFIG_HOME/state"
 export XDG_CACHE_HOME="$XDG_CONFIG_HOME/cache"
