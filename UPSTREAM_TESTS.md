@@ -10,8 +10,18 @@ needs `clang-22`; `ubuntu-24.04` for the other non-GTK jobs). It runs on
 `pull_request` for `upstream-sync/*` heads or the `upstream-sync` label, and a
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
 `upstream-sync.yml` use `GITHUB_TOKEN`, which never fires `pull_request`, so
-they are covered by the weekly run and manual dispatch (per-sync-PR coverage,
-e.g. via `workflow_run`, is a follow-up). Superseded runs are cancelled.
+they are covered by the weekly run and manual dispatch
+([decision](https://github.com/tuna-os/blueshell/issues/295#issuecomment-7878819305);
+automatic per-sync-PR coverage, e.g. via `workflow_run`, is a follow-up).
+Superseded runs are cancelled.
+
+The weekly run tests `ptyxis-port`, not the head of an open sync PR, so on its
+own it finds drift only after a sync has merged. To test an automatic sync PR
+before merging it, dispatch the workflow on its branch:
+
+```sh
+gh workflow run upstream-tests.yml --repo tuna-os/blueshell --ref upstream-sync/<date>
+```
 
 Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 
@@ -42,6 +52,11 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 
 The first fully green run is
 [51329629217](https://github.com/tuna-os/blueshell/actions/runs/51329629217),
-dispatched on `ptyxis-port` on 2026-12-23. `test-esctest` is report-only, so its
-success does not prove that every esctest case passes. Gate 1's drift row is met
-for the subset listed under "Running here".
+dispatched on `ptyxis-port` on 2026-12-23. Gate 1's drift row is met for the
+subset listed under "Running here", on the evidence of every job except
+`test-esctest`: a failure in any of those jobs fails its check.
+
+`test-esctest` is report-only, as it is upstream, where many esctest cases are
+known to fail. Its check stays green when cases fail, so its success does not
+prove that every esctest case passes. Read the tally in the run's step summary
+instead.
