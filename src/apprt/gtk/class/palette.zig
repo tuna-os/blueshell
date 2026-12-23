@@ -135,3 +135,66 @@ test "parse 3024" {
     try std.testing.expect(p.light.background.?.r == 0xF7);
     try std.testing.expect(p.light.colors[15].?.r == 0xF7);
 }
+
+/// Encode a corpus entry the way `std.testing.Smith.slice` reads it back:
+/// a little-endian u32 length, then the bytes.
+fn fuzzSeed(comptime bytes: []const u8) []const u8 {
+    // Forced to comptime so the result is static, not on this stack frame.
+    return comptime &std.mem.toBytes(std.mem.nativeToLittle(u32, bytes.len)) ++ bytes;
+}
+
+fn fuzzParse(_: void, smith: *std.testing.Smith) !void {
+    var buf: [2048]u8 = undefined;
+    const bytes = buf[0..smith.slice(&buf)];
+    const id = "fuzz-id";
+    const p = parse(id, bytes);
+
+    // The id is passed through untouched.
+    try std.testing.expectEqual(id.ptr, p.id.ptr);
+    try std.testing.expectEqual(id.len, p.id.len);
+
+    // The name is either the id fallback or a slice of the input.
+    if (p.name.ptr == id.ptr) {
+        try std.testing.expectEqual(id.len, p.name.len);
+    } else {
+        const start = @intFromPtr(bytes.ptr);
+        const name = @intFromPtr(p.name.ptr);
+        try std.testing.expect(name >= start);
+        try std.testing.expect(name + p.name.len <= start + bytes.len);
+    }
+}
+
+test "palette fuzz" {
+    try std.testing.fuzz({}, fuzzParse, .{
+        .corpus = &.{
+            // Separate [Light] and [Dark] sections.
+            fuzzSeed(
+                \\[Palette]
+                \\Name=3024
+                \\
+                \\[Light]
+                \\Background=#F7F7F7
+                \\Foreground=#4A4543
+                \\Cursor=#4A4543
+                \\Color0=#090300
+                \\Color15=#F7F7F7
+                \\
+                \\[Dark]
+                \\Background=#090300
+                \\Foreground=#A5A2A2
+                \\Cursor=#A5A2A2
+                \\Color0=#090300
+                \\Color15=#F7F7F7
+            ),
+            // Colors directly under [Palette], as in the Gogh-derived files.
+            fuzzSeed(
+                \\[Palette]
+                \\Name=Aci
+                \\Background=#0D1926
+                \\Foreground=#B4E1FD
+                \\Color0=#363636
+                \\Color15=#B4E1FD
+            ),
+        },
+    });
+}
