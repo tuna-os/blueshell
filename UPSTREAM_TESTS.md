@@ -11,7 +11,11 @@ needs `clang-22`; `ubuntu-24.04` for the other non-GTK jobs). It runs on
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
 `upstream-sync.yml` use `GITHUB_TOKEN`, which never fires `pull_request`, so
 `upstream-sync.yml` calls this workflow itself (`workflow_call`) with the sync
-branch it just pushed. Superseded runs are cancelled.
+branch it just pushed. The `$/` in that call (`uses: $/.github/workflows/...`) is
+GitHub's
+[self-repository syntax](https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/),
+not a typo: it means this repository at the running commit. Superseded runs are
+cancelled.
 
 **Where to see the result for an automatic sync PR:** in the Actions tab, open
 the `upstream-sync` run that opened the PR; the suite is its `upstream-tests`
