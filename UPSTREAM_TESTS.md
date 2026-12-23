@@ -10,14 +10,30 @@ needs `clang-22`; `ubuntu-24.04` for the other non-GTK jobs). It runs on
 `pull_request` for `upstream-sync/*` heads or the `upstream-sync` label, and a
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
 `upstream-sync.yml` use `GITHUB_TOKEN`, which never fires `pull_request`, so
-they are covered by the weekly run and manual dispatch
-([decision](https://github.com/tuna-os/blueshell/issues/295#issuecomment-7878819305);
-automatic per-sync-PR coverage, e.g. via `workflow_run`, is a follow-up).
-Superseded runs are cancelled.
+`upstream-sync.yml` calls this workflow itself (`workflow_call`) with the sync
+branch it just pushed. Superseded runs are cancelled.
 
+**Where to see the result for an automatic sync PR:** in the Actions tab, open
+the `upstream-sync` run that opened the PR; the suite is its `upstream-tests`
+jobs. It is not a separate `upstream-tests` run and does not appear as a check
+on the PR, so look there before merging. A red `upstream-sync` run whose
+`rebase` job is green means the sync worked and the tests failed. The
+`upstream-tests` job is skipped when the sync pushed no branch (already up to
+date, a sync PR already open, or a conflict) or its `rebase` job failed.
+
+The called run uses the default branch's Actions cache scope, but the sync
+branch is not reviewed yet. The calling job therefore sets `cache-mode: read`:
+the tests can restore caches but cannot save any. Log messages about a cache
+that was not saved are expected there.
+
+This coverage only happens when `upstream-sync.yml` runs, and that workflow is
+switched off ([#231](https://github.com/tuna-os/blueshell/issues/231)). Until
+it is switched on again, the other triggers are the coverage: the weekly run and
+manual dispatch
+([decision](https://github.com/tuna-os/blueshell/issues/295#issuecomment-7878819305)).
 The weekly run tests `ptyxis-port`, not the head of an open sync PR, so on its
-own it finds drift only after a sync has merged. To test an automatic sync PR
-before merging it, dispatch the workflow on its branch:
+own it finds drift only after a sync has merged. To test a sync branch before
+merging it, dispatch the workflow on that branch:
 
 ```sh
 gh workflow run upstream-tests.yml --repo tuna-os/blueshell --ref upstream-sync/<date>
@@ -61,5 +77,7 @@ is met for the subset listed under "Running here", with these limits:
   instead. A failure in any other `upstream-tests.yml` job fails its check.
 - `build-linux` (x86_64) is not part of that run. `ptyxis-tests.yml` runs it as
   a separate check.
-- The row does not claim that every sync PR is tested automatically. Before a
-  merge, that takes the manual dispatch described above.
+- The row does not claim that every sync PR is tested automatically. The call
+  from `upstream-sync.yml` does that only once that workflow is switched on
+  again; until then, testing before a merge takes the manual dispatch described
+  above.

@@ -8,6 +8,10 @@ name: upstream-sync
 #
 # Either path runs the toolbox/Zig build to make sure upstream's
 # changes didn't break ours.
+#
+# After a clean rebase, the upstream-tests job runs upstream-tests.yml on the
+# pushed branch: the PR is opened with GITHUB_TOKEN, which never fires that
+# workflow's pull_request trigger.
 
 on:
   schedule:
@@ -30,6 +34,9 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+    outputs:
+      # Empty unless this run pushed a sync branch.
+      branch: ${{ steps.push.outputs.branch }}
 
     steps:
       - name: Checkout ptyxis-port
@@ -129,11 +136,14 @@ jobs:
       # --- Clean rebase path ---------------------------------------------
 
       - name: Push sync branch (clean rebase)
+        id: push
         if: steps.uptodate.outputs.skip == 'false' && steps.rebase.outputs.clean == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SYNC_BRANCH: ${{ steps.meta.outputs.branch }}
-        run: git push origin "$SYNC_BRANCH" --force-with-lease
+        run: |
+          git push origin "$SYNC_BRANCH" --force-with-lease
+          echo "branch=${SYNC_BRANCH}" >> "$GITHUB_OUTPUT"
 
       - name: Open PR (clean rebase)
         if: steps.uptodate.outputs.skip == 'false' && steps.rebase.outputs.clean == 'true'
@@ -225,3 +235,18 @@ jobs:
           echo "- upstream: ${UPSTREAM_SHORT}" >> "$GITHUB_STEP_SUMMARY"
           echo "- skipped (up to date, or a sync PR is already open): ${SKIPPED}" >> "$GITHUB_STEP_SUMMARY"
           echo "- clean rebase: ${CLEAN}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Skipped when the run pushed no branch (up to date, sync PR already open,
+  # conflict) or the rebase job failed.
+  upstream-tests:
+    needs: rebase
+    if: needs.rebase.outputs.branch != ''
+    permissions:
+      contents: read
+    # The sync branch is not reviewed yet, but this run uses the default
+    # branch's cache scope, which every branch restores from. Let the tests
+    # restore caches, never save them.
+    cache-mode: read
+    uses: $/.github/workflows/upstream-tests.yml
+    with:
+      ref: ${{ needs.rebase.outputs.branch }}

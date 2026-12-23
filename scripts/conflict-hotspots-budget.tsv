@@ -35,7 +35,7 @@
 4	src/apprt/gtk/Surface.zig
 67	src/apprt/gtk/build/gresource.zig
 3	src/apprt/gtk/class.zig
-2	src/apprt/gtk/class/Overrides.zig
+132	src/apprt/gtk/class/Overrides.zig
 446	src/apprt/gtk/class/application.zig
 1	src/apprt/gtk/class/split_tree.zig
 41	src/apprt/gtk/class/surface.zig
