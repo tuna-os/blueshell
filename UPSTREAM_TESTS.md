@@ -52,11 +52,14 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 
 The first fully green run is
 [51329629217](https://github.com/tuna-os/blueshell/actions/runs/51329629217),
-dispatched on `ptyxis-port` on 2026-12-23. Gate 1's drift row is met for the
-subset listed under "Running here", on the evidence of every job except
-`test-esctest`: a failure in any of those jobs fails its check.
+dispatched on `ptyxis-port` on 2026-12-23. On that evidence, Gate 1's drift row
+is met for the subset listed under "Running here", with these limits:
 
-`test-esctest` is report-only, as it is upstream, where many esctest cases are
-known to fail. Its check stays green when cases fail, so its success does not
-prove that every esctest case passes. Read the tally in the run's step summary
-instead.
+- `test-esctest` is excluded from the claimed subset. It is report-only, as it
+  is upstream, so its check stays green when cases fail and its success does not
+  prove that every esctest case passes. Read the tally in the run's step summary
+  instead. A failure in any other `upstream-tests.yml` job fails its check.
+- `build-linux` (x86_64) is not part of that run. `ptyxis-tests.yml` runs it as
+  a separate check.
+- The row does not claim that every sync PR is tested automatically. Before a
+  merge, that takes the manual dispatch described above.
