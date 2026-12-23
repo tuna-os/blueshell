@@ -12,10 +12,14 @@ name: upstream-tests
 # issue #295 for the full upstream job inventory and blockers.
 
 # Sync PRs are opened with GITHUB_TOKEN, which never triggers pull_request
-# workflows, so automatic sync PRs are covered by the weekly schedule and
-# manual workflow_dispatch. The pull_request trigger covers manually opened or
-# relabelled sync PRs. Per-sync-PR coverage (e.g. a workflow_run trigger) is
-# a follow-up.
+# workflows, so upstream-sync.yml calls this workflow (workflow_call) with the
+# branch it just pushed. It makes no call when it pushed no branch (up to date,
+# sync PR already open, conflict) or failed. These jobs then show up inside
+# that upstream-sync run in the Actions tab, not as checks on the sync PR. The
+# pull_request trigger covers manually opened or relabelled sync PRs.
+#
+# workflow_call rather than workflow_run: it receives the exact branch, runs
+# only when there is one, and adds no privileged trigger.
 #
 # Blocked upstream jobs: see UPSTREAM_TESTS.md.
 
@@ -27,9 +31,15 @@ on:
     # Mondays 12:00 UTC (runs after weekly upstream-sync at 09:00 UTC)
     - cron: "0 12 * * 1"
   workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch to test
+        required: true
+        type: string
 
 concurrency:
-  group: upstream-tests-${{ github.event.pull_request.number || github.ref }}
+  group: upstream-tests-${{ inputs.ref || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -48,8 +58,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install GTK/libadwaita & docs toolchain
@@ -147,8 +158,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install GTK/libadwaita toolchain
@@ -235,8 +247,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Setup Zig
@@ -259,8 +272,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install toolchain
@@ -305,8 +319,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install toolchain
@@ -388,8 +403,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install toolchain
@@ -439,8 +455,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Setup Zig
@@ -476,8 +493,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Install toolchain
@@ -530,8 +548,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # schedule runs on the default branch; test ptyxis-port instead.
-          ref: ${{ github.event_name == 'schedule' && 'ptyxis-port' || '' }}
+          # upstream-sync.yml passes the sync branch as inputs.ref. schedule
+          # runs on the default branch; test ptyxis-port instead.
+          ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'ptyxis-port') || '' }}
           persist-credentials: false
 
       - name: Setup Zig

@@ -14,7 +14,9 @@ Every Monday 09:00 UTC (and on manual dispatch) CI fetches
 
 - **Clean rebase** → pushes `upstream-sync/<date>` and opens a PR
   against `ptyxis-port`. Merge it after CI (`ptyxis-tests` +
-  `ghostty-ptyxis` flatpak) is green.
+  `ghostty-ptyxis` flatpak) is green. The run also tests the branch with
+  `upstream-tests.yml`; that result is in the `upstream-sync` run, not in
+  the PR's checks (see [UPSTREAM_TESTS.md](UPSTREAM_TESTS.md)).
 - **Conflicts** → opens an issue labeled `upstream-sync` listing the
   conflicted files and the upstream commit range, with local
   reproduction steps.
