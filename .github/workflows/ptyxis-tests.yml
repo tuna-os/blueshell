@@ -61,6 +61,9 @@ jobs:
         # bad scripts. Uses the shellcheck installed there.
         run: python3 -m unittest discover -s .github/scripts/tests -p test_shellcheck_gate.py -v
 
+      - name: Test upstream-sync runs upstream-tests
+        run: python3 -m unittest discover -s .github/scripts/tests -p test_upstream_tests_trigger.py -v
+
       # Upstream ghostty 3e189128c raised the minimum to 0.20.0.
       - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
         run: |
