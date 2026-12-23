@@ -67,3 +67,5 @@ if grep -qE -- '^-qxF [^ ]+$' "$tmpdir/grep.log"; then
 fi
 
 grep -q 'all modified upstream files are listed' "$tmpdir/output"
+
+echo "PASS: check-conflict-hotspots-pipe"

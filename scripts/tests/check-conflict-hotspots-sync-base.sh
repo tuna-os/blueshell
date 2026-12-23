@@ -145,3 +145,5 @@ if ! grep -q "cannot verify sync target" "$tmpdir/output"; then
 	echo "check-conflict-hotspots did not warn about the unverified sync target" >&2
 	exit 1
 fi
+
+echo "PASS: check-conflict-hotspots-sync-base"

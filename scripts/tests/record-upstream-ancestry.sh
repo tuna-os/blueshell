@@ -101,3 +101,5 @@ if ! record "$landed" || [ "$(g rev-parse HEAD)" != "$before" ]; then
 	echo "record-upstream-ancestry is not idempotent" >&2
 	exit 1
 fi
+
+echo "PASS: record-upstream-ancestry"
