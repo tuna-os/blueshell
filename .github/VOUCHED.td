@@ -61,6 +61,7 @@ aredmondd
 arneshbanerjee
 arvin7liu
 aryanhamedani
+aster-void
 athaapa
 atomk
 aurelleb
@@ -97,6 +98,7 @@ clemg
 clinta
 cmwetherell
 complexsplit
+conan-kudo
 craig-b
 crayxt
 craziestowl
@@ -200,11 +202,14 @@ illiakrauchanka
 inv1x
 j-c-m
 j0hnm4r5
+jackdalberg
+jackfreem
 jacobsandlund
 jake-stewart
 jakeriksen
 -jamesarch Bad AI etiquette
 jamylak
+janhejzl
 jarred-sumner
 jcollie
 jesusvazquez
@@ -264,6 +269,7 @@ mac0ne
 maddythewisp
 magnussp
 mahnokropotkinvich
+malix-labs
 mangkoran
 marijagjorgjieva
 markdorison
@@ -292,6 +298,7 @@ mlabbe
 mohshami
 molechowski
 montmejat
+moon-jam
 moonmao42
 moonward
 -morgengeluk Appears to be using AI inappropriately even after it was requested they abide by the AI policy (there is clear evidence of the person-in-the-loop not attempting to clean up AI generated text, and their AI disclosure itself reads like AI-generated text and shows no signs of remorse or intent to improve).
@@ -330,6 +337,7 @@ paaloeye
 pan93412
 pangoraw
 pauley-unsaturated
+pavolulicny
 pearkes
 pedronaugusto
 peilingjiang
@@ -390,11 +398,13 @@ shorsher
 shreeve
 silveirapf
 simonbcn
+sleepychaos
 slowdub
 slsrepo
 sm010422
 stepankandrushin
 steven-tk
+summuning
 sunshine-syz
 svector-anu
 svmhdvn
@@ -411,6 +421,7 @@ thirstycrow
 thomasfedb
 thoutbeckers
 ticclick
+tinix
 tnagatomi
 tomups
 tonypapousek
@@ -437,6 +448,7 @@ voidnv
 williamhcarter
 wyounas
 xandris
+xd009642
 yabbal
 yak3d
 yamshta

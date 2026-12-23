@@ -32,6 +32,18 @@ resumes.
 > upstream-sync` — on the conflict path only, so the workflow looked
 > fine on any week that rebased cleanly.
 
+**When a sync lands as a squash commit.** Upstream's content lands, but the
+git merge-base does not move. The commit subject must therefore stay
+`chore: sync with upstream Ghostty main (<sha>)`; a trailing ` (#<PR>)` is
+fine. `scripts/check-conflict-hotspots.sh` and
+`.github/scripts/release-provenance.py` read the base from that subject, and
+only accept it after verifying that the commit is in upstream's history.
+
+The weekly rebase replays the fork's own commits either way, so it can stop
+at the same conflicts again. A later hand-made `git merge upstream/main` can
+also meet conflicts that were already resolved; take the fork's resolution
+using `CONFLICT_HOTSPOTS.md`.
+
 ### 2. The conflict map — `CONFLICT_HOTSPOTS.md`
 
 Every upstream file we modify is listed there with *what* we changed,

@@ -30,26 +30,76 @@ if [ ! -f "$hotspots_file" ]; then
 	exit 1
 fi
 
+upstream_url="https://github.com/ghostty-org/ghostty.git"
 base=""
 if [ -n "${1:-}" ]; then
 	base="$1"
 elif [ -n "${BASE:-}" ]; then
 	base="$BASE"
-elif git rev-parse --verify upstream/main >/dev/null 2>&1; then
-	base="$(git merge-base HEAD upstream/main)"
-elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
-	base="$(git merge-base HEAD ghostty/main)"
-elif git fetch --quiet --filter=blob:none https://github.com/ghostty-org/ghostty.git main 2>/dev/null \
-	&& git rev-parse --verify FETCH_HEAD >/dev/null 2>&1 \
-	&& git merge-base HEAD FETCH_HEAD >/dev/null 2>&1; then
-	# CI checkouts have no ghostty remote. The patch-size budgets are measured
-	# against the real upstream merge-base, so use it rather than the stale
-	# first-fork-commit fallback below, which never advances across syncs.
-	base="$(git merge-base HEAD FETCH_HEAD)"
 else
-	first_fork_commit="$(git log --grep='^ptyxis-port: M1+M2' -n 1 --format='%H')"
-	if [ -n "$first_fork_commit" ]; then
-		base="$(git rev-parse "${first_fork_commit}^")"
+	# A sync that lands as an ordinary commit does not move the upstream
+	# merge-base, so its subject records the target. A squash merge appends
+	# " (#<PR>)". --grep also matches commit bodies, so filter the subjects.
+	sync_subject="$(git log --format=%s --grep='^chore: sync with upstream Ghostty main (' \
+		| awk '/^chore: sync with upstream Ghostty main \(/ && !seen++')"
+	sync_target="$(printf '%s\n' "$sync_subject" | sed -nE 's/^chore: sync with upstream Ghostty main \(([0-9a-f]{7,40})\)( \(#[0-9]+\))?$/\1/p')"
+	if [ -n "$sync_subject" ] && [ -z "$sync_target" ]; then
+		echo "check-conflict-hotspots: malformed upstream sync target in commit subject: $sync_subject" >&2
+		exit 1
+	fi
+
+	upstream_ref=""
+	if git rev-parse --verify upstream/main >/dev/null 2>&1; then
+		upstream_ref="upstream/main"
+	elif git rev-parse --verify ghostty/main >/dev/null 2>&1; then
+		upstream_ref="ghostty/main"
+	elif git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null; then
+		# CI checkouts have no ghostty remote. The patch-size budgets are measured
+		# against the real upstream merge-base, so use it rather than the stale
+		# first-fork-commit fallback below, which never advances across syncs.
+		upstream_ref="FETCH_HEAD"
+	fi
+
+	target=""
+	if [ -n "$sync_target" ]; then
+		# Only a commit in upstream's history may become the base. Otherwise a
+		# subject naming a fork commit would hide the fork's patch.
+		is_upstream_target() {
+			target="$(git rev-parse --verify --quiet "${sync_target}^{commit}")" \
+				&& [ -n "$upstream_ref" ] \
+				&& git merge-base --is-ancestor "$target" "$upstream_ref"
+		}
+		if ! is_upstream_target; then
+			# A local upstream ref can predate the sync target.
+			if git fetch --quiet --filter=blob:none "$upstream_url" main 2>/dev/null; then
+				upstream_ref="FETCH_HEAD"
+				if ! is_upstream_target; then
+					echo "check-conflict-hotspots: sync target $sync_target is not an upstream commit." >&2
+					exit 1
+				fi
+			else
+				# Offline, use the base that applied before targets were recorded. An
+				# unverified target must not become the base.
+				echo "check-conflict-hotspots: warning: cannot verify sync target $sync_target without $upstream_url;" >&2
+				echo "using an older base, which can report false drift. Pass the base as an argument or BASE." >&2
+				target=""
+			fi
+		fi
+	fi
+
+	if [ -n "$upstream_ref" ]; then
+		base="$(git merge-base HEAD "$upstream_ref" || true)"
+	fi
+	# Once a later sync moves the merge-base past the target, the target is stale.
+	if [ -n "$target" ] && { [ -z "$base" ] || git merge-base --is-ancestor "$base" "$target"; }; then
+		base="$target"
+	fi
+
+	if [ -z "$base" ]; then
+		first_fork_commit="$(git log --grep='^ptyxis-port: M1+M2' -n 1 --format='%H')"
+		if [ -n "$first_fork_commit" ]; then
+			base="$(git rev-parse "${first_fork_commit}^")"
+		fi
 	fi
 fi
 
@@ -60,11 +110,18 @@ fi
 
 modified_since_base="$(git diff --name-only "${base}..HEAD")"
 files_at_base="$(git ls-tree -r --name-only "$base")"
+files_at_base_file="$(mktemp)"
+missing_file="$(mktemp)"
+actual_file="$(mktemp)"
+listed_file="$(mktemp)"
+trap 'rm -f "$files_at_base_file" "$missing_file" "$actual_file" "$listed_file"' EXIT
+
+printf '%s\n' "$files_at_base" >"$files_at_base_file"
 
 actual="$(
 	printf '%s\n' "$modified_since_base" | while IFS= read -r f; do
 		[ -z "$f" ] && continue
-		printf '%s\n' "$files_at_base" | grep -qxF "$f" && printf '%s\n' "$f"
+		grep -qxF "$f" "$files_at_base_file" && printf '%s\n' "$f"
 	done | sort -u
 )"
 
@@ -81,11 +138,6 @@ listed="$(
 		}
 	' "$hotspots_file" | sort -u
 )"
-
-missing_file="$(mktemp)"
-actual_file="$(mktemp)"
-listed_file="$(mktemp)"
-trap 'rm -f "$missing_file" "$actual_file" "$listed_file"' EXIT
 
 printf '%s\n' "$actual" >"$actual_file"
 printf '%s\n' "$listed" >"$listed_file"
@@ -143,7 +195,7 @@ over="$(
 	git diff --numstat --no-renames "${base}..HEAD" | while IFS="$tab" read -r added deleted f; do
 		[ -z "$f" ] && continue
 		[ "$added" = "-" ] && continue
-		printf '%s\n' "$files_at_base" | grep -qxF "$f" || continue
+		grep -qxF "$f" "$files_at_base_file" || continue
 		size=$((added + deleted))
 		budget="$(awk -F "$tab" -v f="$f" '$1 !~ /^#/ && $2 == f { print $1; exit }' "$budget_file")"
 		if [ -z "$budget" ]; then

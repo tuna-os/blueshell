@@ -166,6 +166,112 @@ class ProvenanceFixture(unittest.TestCase):
         )
         self.assertIn("release provenance check failed", err)
 
+    # -- squash-landed upstream syncs --------------------------------------
+
+    def advance_upstream(self):
+        sha = commit(self.upstream, "upstream: fourth", "fourth.txt")
+        run(self.fork, "fetch", "-q", "upstream", "main")
+        return sha
+
+    def squash_sync(self, target, suffix=" (#1)"):
+        """Land upstream's content as one ordinary single-parent commit."""
+        run(self.fork, "merge", "-q", "--squash", target)
+        subject = f"chore: sync with upstream Ghostty main ({target[:9]}){suffix}"
+        run(self.fork, "commit", "-q", "-m", subject)
+        return run(self.fork, "rev-parse", "HEAD")
+
+    def fork_commit_with_message(self, *paragraphs):
+        messages = [arg for text in paragraphs for arg in ("-m", text)]
+        run(self.fork, "commit", "-q", "--allow-empty", *messages)
+
+    def test_squash_landed_sync_derives_the_sync_target(self):
+        u4 = self.advance_upstream()
+        head = self.squash_sync(self.u3)
+        data = self.derive()
+        self.assertEqual(data["upstream_base"], self.u3)
+        self.assertEqual(data["upstream_base_short"], self.u3[:9])
+        self.assertEqual(data["upstream_base_subject"], "upstream: third")
+        self.assertEqual(
+            data["upstream_base_date"], run(self.upstream, "show", "-s", "--format=%cs", self.u3)
+        )
+        self.assertEqual(data["upstream_tip"], u4)
+        self.assertEqual(data["upstream_commits_behind"], 1)
+        self.assertEqual(data["fork_commit"], head)
+
+    def test_newest_of_two_squash_landed_syncs_wins(self):
+        u4 = self.advance_upstream()
+        self.squash_sync(self.u3)
+        self.squash_sync(u4, suffix="")
+        data = self.derive()
+        self.assertEqual(data["upstream_base"], u4)
+        self.assertEqual(data["upstream_commits_behind"], 0)
+
+    def test_recording_the_ancestry_keeps_the_derived_base(self):
+        self.advance_upstream()
+        self.squash_sync(self.u3)
+        before = self.derive()
+        run(self.fork, "merge", "-q", "-s", "ours", "-m", "record ancestry", self.u3)
+        self.assertEqual(run(self.fork, "merge-base", "HEAD", "upstream/main"), self.u3)
+        after = self.derive()
+        self.assertEqual(before["upstream_base"], self.u3)
+        self.assertEqual(after["upstream_base"], self.u3)
+        self.assertEqual(before["upstream_commits_behind"], after["upstream_commits_behind"])
+
+    def test_old_merge_base_is_rejected_after_a_squash_landed_sync(self):
+        self.squash_sync(self.u3)
+        # What a merge-base-only derivation would have published.
+        stale = {**self.derive(), "upstream_base": self.u2}
+        self.notes.write_text(provenance.render_section(stale))
+        sidecar = Path(self.temp.name) / "provenance.json"
+        sidecar.write_text(json.dumps(stale))
+        _, err = self.invoke("verify", "--notes-file", str(self.notes), expect=1)
+        self.assertIn("provenance mismatch for upstream_base", err)
+        _, err = self.invoke("verify-json", "--provenance-file", str(sidecar), expect=1)
+        self.assertIn("provenance mismatch for upstream_base", err)
+
+    def test_later_real_merge_makes_the_sync_target_stale(self):
+        self.squash_sync(self.u3)
+        u4 = self.advance_upstream()
+        run(self.fork, "merge", "-q", "-m", "merge upstream", "upstream/main")
+        data = self.derive()
+        self.assertEqual(data["upstream_base"], u4)
+        self.assertEqual(data["upstream_commits_behind"], 0)
+
+    def test_later_rebase_makes_the_sync_target_stale(self):
+        self.squash_sync(self.u3)
+        u4 = self.advance_upstream()
+        # Keep the sync commit, which the rebase would otherwise drop as
+        # already applied upstream.
+        run(
+            self.fork, "rebase", "-q", "--reapply-cherry-picks", "--empty=keep", "upstream/main"
+        )
+        self.assertIn("chore: sync with upstream", run(self.fork, "log", "--format=%s"))
+        self.assertEqual(self.derive()["upstream_base"], u4)
+
+    def test_malformed_sync_subject_fails(self):
+        for tail in ("(not-a-sha)", "(abc123)", f"({self.u3}) trailing", f"({self.u3}"):
+            with self.subTest(tail=tail):
+                self.fork_commit_with_message(f"chore: sync with upstream Ghostty main {tail}")
+                _, err = self.invoke("derive", expect=1)
+                self.assertIn("malformed upstream sync target", err)
+
+    def test_sync_subject_naming_an_unknown_commit_fails(self):
+        self.fork_commit_with_message(f"chore: sync with upstream Ghostty main ({'0' * 39}1)")
+        _, err = self.invoke("derive", expect=1)
+        self.assertIn("does not name a commit", err)
+
+    def test_sync_subject_naming_a_fork_commit_fails(self):
+        self.fork_commit_with_message(f"chore: sync with upstream Ghostty main ({self.f1})")
+        _, err = self.invoke("derive", expect=1)
+        self.assertIn("is not an upstream commit", err)
+
+    def test_sync_text_in_a_commit_body_is_ignored(self):
+        self.fork_commit_with_message(
+            "docs: describe the sync",
+            f"chore: sync with upstream Ghostty main ({self.u3})",
+        )
+        self.assertEqual(self.derive()["upstream_base"], self.u2)
+
     # -- notes rendering and round trip ----------------------------------
 
     def append_notes(self, initial=""):
