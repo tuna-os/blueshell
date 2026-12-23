@@ -21,6 +21,11 @@ on the PR, so look there before merging. A red `upstream-sync` run whose
 `upstream-tests` job is skipped when the sync pushed no branch (already up to
 date, a sync PR already open, or a conflict) or its `rebase` job failed.
 
+The called run uses the default branch's Actions cache scope, but the sync
+branch is not reviewed yet. The calling job therefore sets `cache-mode: read`:
+the tests can restore caches but cannot save any. Log messages about a cache
+that was not saved are expected there.
+
 This coverage only happens when `upstream-sync.yml` runs, and that workflow is
 switched off ([#231](https://github.com/tuna-os/blueshell/issues/231)). Until
 it is switched on again, the other triggers are the coverage.

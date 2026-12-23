@@ -243,6 +243,10 @@ jobs:
     if: needs.rebase.outputs.branch != ''
     permissions:
       contents: read
+    # The sync branch is not reviewed yet, but this run uses the default
+    # branch's cache scope, which every branch restores from. Let the tests
+    # restore caches, never save them.
+    cache-mode: read
     uses: $/.github/workflows/upstream-tests.yml
     with:
       ref: ${{ needs.rebase.outputs.branch }}

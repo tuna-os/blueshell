@@ -53,6 +53,24 @@ class SyncCallsTests(unittest.TestCase):
         self.assertNotIn("write", caller)
         self.assertNotIn("secrets:", caller)
 
+    def test_every_caller_has_read_only_cache_access(self):
+        # The called run gets the caller's cache scope, here the default
+        # branch's, which every branch restores from. cache-mode caps the job's
+        # cache token, so it covers actions/cache and setup-zig's own caches.
+        callers = [
+            (path.name, name, block)
+            for path in sorted(WORKFLOWS.glob("*.yml"))
+            if "\njobs:\n" in path.read_text()
+            for name, block in jobs(path.read_text()).items()
+            if re.search(r"^    uses: \S*/upstream-tests\.yml", block, flags=re.M)
+        ]
+        self.assertTrue(callers, "no job calls upstream-tests.yml")
+        for path, name, block in callers:
+            with self.subTest(workflow=path, job=name):
+                self.assertIn("    cache-mode: read\n", block)
+        # A called workflow that asks for more than the cap fails to start.
+        self.assertNotRegex(TESTS, r"(?m)^\s*cache-mode: *write")
+
 
 class CalledWorkflowTests(unittest.TestCase):
     def test_triggers(self):

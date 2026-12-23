@@ -21,6 +21,10 @@ name: upstream-tests
 # workflow_call rather than workflow_run: it receives the exact branch, runs
 # only when there is one, and adds no privileged trigger.
 #
+# A called run uses the caller's cache scope. Callers that pass an unreviewed
+# branch must set `cache-mode: read` on the calling job, as upstream-sync.yml
+# does, so that branch cannot save caches that other CI restores.
+#
 # Blocked upstream jobs: see UPSTREAM_TESTS.md.
 
 on:
