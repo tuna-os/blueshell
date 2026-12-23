@@ -3,7 +3,8 @@ name: ptyxis-tests
 # Fork-owned test workflow (upstream's test.yml is gated to
 # ghostty-org/ghostty and never runs here). Three lanes:
 #
-#   fmt   — zig fmt --check on the fork-owned sources
+#   fmt   — zig fmt --check on the fork-owned sources, and shellcheck on
+#           every shell script in the repo
 #   unit  — Zig unit + integration tests for the Ptyxis preference UI
 #           logic (config bridge, profile store, preference mappings,
 #           real-config-parser round trips)
@@ -47,6 +48,13 @@ jobs:
           sudo apt-get install -y \
             libgtk-4-dev libadwaita-1-dev adwaita-icon-theme gettext libbz2-dev libonig-dev \
             libxml2-utils python3-gi xvfb dbus dbus-x11
+
+      # Same check as the shellcheck job in upstream's test.yml, which is
+      # gated to ghostty-org/ghostty. Runs early so it fails fast.
+      - name: shellcheck
+        run: |
+          sudo apt-get install -y shellcheck
+          shellcheck --check-sourced --severity=warning $(find . \( -name '*.sh' -o -name '*.bash' \) -type f ! -path './zig-out/*' ! -path './macos/build/*' ! -path './.git/*' ! -path './zig-pkg/*' | sort)
 
       # Upstream ghostty 3e189128c raised the minimum to 0.20.0.
       - name: Install blueprint-compiler 0.20 (Ubuntu 24.04 ships 0.12)
