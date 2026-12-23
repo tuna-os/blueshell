@@ -32,43 +32,17 @@ resumes.
 > upstream-sync` — on the conflict path only, so the workflow looked
 > fine on any week that rebased cleanly.
 
-**Recording ancestry after a squash merge.** A sync PR that lands as a
-squash commit brings in upstream's content but not its history. Recording
-that history moves the merge-base to the landed upstream commit:
+**When a sync lands as a squash commit.** Upstream's content lands, but the
+git merge-base does not move. The commit subject must therefore stay
+`chore: sync with upstream Ghostty main (<sha>)`; a trailing ` (#<PR>)` is
+fine. `scripts/check-conflict-hotspots.sh` and
+`.github/scripts/release-provenance.py` read the base from that subject, and
+only accept it after verifying that the commit is in upstream's history.
 
-- A later sync made by hand with `git merge upstream/main` (as in #271)
-  no longer meets the conflicts that the landed sync already resolved.
-- The weekly run's upstream commit range starts at the landed commit, and
-  the run stands down while upstream has nothing newer.
-
-It does **not** make the weekly rebase cleaner. `git rebase upstream/main`
-replays the fork's own commits and drops merge commits, so it replays the
-same commits and stops at the same conflicts with or without the record.
-Expect a conflict issue again once upstream moves on, and resolve it with a
-merge if replaying the fork's history is not worth it. Release provenance
-and the conflict-map check find the right base without the record too.
-
-Only after the sync's content is on `ptyxis-port`, dispatch the workflow
-there with the full upstream SHA:
-
-```bash
-gh workflow run upstream-sync.yml --repo tuna-os/blueshell \
-  --ref ptyxis-port -f record_sync_sha=<40-character upstream SHA>
-```
-
-With `record_sync_sha` set, the rebase is skipped. The `record-ancestry`
-job runs `scripts/record-upstream-ancestry.sh`, which refuses unless
-`ptyxis-port` has a `chore: sync with upstream Ghostty main (<sha>)` commit
-for that SHA and the conflict-map check passes with that SHA as its base:
-every upstream file that differs must be a listed patch within its budget.
-The job then pushes a `git merge -s ours` commit that changes no files.
-Leave the input empty for a normal sync run.
-
-The job pushes straight to `ptyxis-port`, and there is no separate approval
-step: anyone who can dispatch the workflow can run it. It is dispatch-only,
-runs only on `ptyxis-port` in `tuna-os/blueshell`, refuses unless the content
-check passes, changes no files, and never force-pushes. Only the push step
-receives the write token.
+The weekly rebase replays the fork's own commits either way, so it can stop
+at the same conflicts again. A later hand-made `git merge upstream/main` can
+also meet conflicts that were already resolved; take the fork's resolution
+using `CONFLICT_HOTSPOTS.md`.
 
 ### 2. The conflict map — `CONFLICT_HOTSPOTS.md`
 

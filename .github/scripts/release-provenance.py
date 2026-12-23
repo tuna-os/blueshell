@@ -14,11 +14,11 @@ field from the git tree and embeds it in the release notes:
 
 The upstream base is the newest upstream commit whose content the build holds.
 Normally that is ``git merge-base HEAD <upstream>``. A sync that lands as a
-squash commit does not move the merge-base, so until its ancestry is recorded
-the base is the commit named by the newest ``chore: sync with upstream Ghostty
-main (<sha>)`` subject. That commit must be in upstream's history; a malformed
-or unverifiable subject is an error. ``scripts/check-conflict-hotspots.sh``
-picks its base by the same rule.
+squash commit does not move the merge-base, so until a later sync moves the
+merge-base past it the base is the commit named by the newest ``chore: sync
+with upstream Ghostty main (<sha>)`` subject. That commit must be in upstream's
+history; a malformed or unverifiable subject is an error.
+``scripts/check-conflict-hotspots.sh`` picks its base by the same rule.
 
 Exit status is non-zero on any missing or mismatched provenance.
 """

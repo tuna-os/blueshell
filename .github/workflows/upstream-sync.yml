@@ -8,24 +8,12 @@ name: upstream-sync
 #
 # Either path runs the toolbox/Zig build to make sure upstream's
 # changes didn't break ours.
-#
-# Dispatching with `record_sync_sha` runs only `record-ancestry` instead:
-# it records an upstream commit as merged after its content has landed as a
-# squash commit, without changing any files. See UPSTREAM_SYNC.md.
 
 on:
   schedule:
     # Mondays 09:00 UTC
     - cron: '0 9 * * 1'
   workflow_dispatch:
-    inputs:
-      record_sync_sha:
-        description: >-
-          Full upstream SHA to record as merged, only after its sync landed
-          as a squash commit. Leave empty for a normal sync run.
-        type: string
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -36,7 +24,6 @@ concurrency:
 
 jobs:
   rebase:
-    if: inputs.record_sync_sha == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -238,52 +225,3 @@ jobs:
           echo "- upstream: ${UPSTREAM_SHORT}" >> "$GITHUB_STEP_SUMMARY"
           echo "- skipped (up to date, or a sync PR is already open): ${SKIPPED}" >> "$GITHUB_STEP_SUMMARY"
           echo "- clean rebase: ${CLEAN}" >> "$GITHUB_STEP_SUMMARY"
-
-  # A squash-merged sync carries upstream's content but not its history. This
-  # records the ancestry with a merge commit that leaves the tree unchanged, so
-  # a later hand-made `git merge` of upstream starts from the landed commit, and
-  # the metadata above reports only newer upstream commits. It does not help the
-  # `rebase` job: that replays the fork's commits and drops merges, so it stops
-  # at the same conflicts either way.
-  record-ancestry:
-    if: >-
-      github.repository == 'tuna-os/blueshell' &&
-      github.ref == 'refs/heads/ptyxis-port' &&
-      inputs.record_sync_sha != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout ptyxis-port
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ptyxis-port
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Configure git author
-        run: |
-          git config user.name "ptyxis-port-sync"
-          git config user.email "ptyxis-port-sync@users.noreply.github.com"
-
-      - name: Fetch upstream
-        run: |
-          git remote add upstream https://github.com/ghostty-org/ghostty.git
-          git fetch --no-tags upstream main
-
-      - name: Record upstream ancestry
-        # Fails unless the tree already holds that commit's content.
-        env:
-          SYNC_SHA: ${{ inputs.record_sync_sha }}
-        run: bash scripts/record-upstream-ancestry.sh
-
-      - name: Push
-        # The only step that gets the write token. Never a force push; there
-        # is nothing to push when the commit was already an ancestor.
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh auth setup-git
-          git push origin HEAD:refs/heads/ptyxis-port

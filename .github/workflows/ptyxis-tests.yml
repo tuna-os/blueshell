@@ -107,9 +107,6 @@ jobs:
       - name: Test conflict hotspot sync base
         run: bash scripts/tests/check-conflict-hotspots-sync-base.sh
 
-      - name: Test upstream ancestry recorder
-        run: bash scripts/tests/record-upstream-ancestry.sh
-
       - name: Test release provenance derivation and gate
         # ROADMAP Gate 2: release notes must name the upstream Ghostty
         # commit the build is rebased on. The test builds a local rebase
