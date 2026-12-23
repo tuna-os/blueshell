@@ -40,5 +40,8 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | Namespace-runner-only jobs, release/deploy/docs-publish jobs | need `namespace-profile-*` runners or upstream secrets |
 | Dependabot/spell/prettier/alejandra/typos lint jobs | not behavioural drift; covered by upstream when it merges |
 
-No green run exists yet: GitHub only dispatches a workflow on the default
-branch, so the first real run is after merge. Gate 1 stays "in part" until then.
+The first fully green run is
+[51329629217](https://github.com/tuna-os/blueshell/actions/runs/51329629217),
+dispatched on `ptyxis-port` on 2026-12-23. `test-esctest` is report-only, so its
+success does not prove that every esctest case passes. Gate 1's drift row is met
+for the subset listed under "Running here".
