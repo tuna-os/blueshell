@@ -11,7 +11,11 @@ needs `clang-22`; `ubuntu-24.04` for the other non-GTK jobs). It runs on
 weekly Monday schedule that tests `ptyxis-port`. Sync PRs opened by
 `upstream-sync.yml` use `GITHUB_TOKEN`, which never fires `pull_request`, so
 `upstream-sync.yml` calls this workflow itself (`workflow_call`) with the sync
-branch it just pushed. Superseded runs are cancelled.
+branch it just pushed. The `$/` in that call (`uses: $/.github/workflows/...`) is
+GitHub's
+[self-repository syntax](https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/),
+not a typo: it means this repository at the running commit. Superseded runs are
+cancelled.
 
 **Where to see the result for an automatic sync PR:** in the Actions tab, open
 the `upstream-sync` run that opened the PR; the suite is its `upstream-tests`
@@ -28,7 +32,16 @@ that was not saved are expected there.
 
 This coverage only happens when `upstream-sync.yml` runs, and that workflow is
 switched off ([#231](https://github.com/tuna-os/blueshell/issues/231)). Until
-it is switched on again, the other triggers are the coverage.
+it is switched on again, the other triggers are the coverage: the weekly run and
+manual dispatch
+([decision](https://github.com/tuna-os/blueshell/issues/295#issuecomment-7878819305)).
+The weekly run tests `ptyxis-port`, not the head of an open sync PR, so on its
+own it finds drift only after a sync has merged. To test a sync branch before
+merging it, dispatch the workflow on that branch:
+
+```sh
+gh workflow run upstream-tests.yml --repo tuna-os/blueshell --ref upstream-sync/<date>
+```
 
 Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 
@@ -57,5 +70,18 @@ Tracking: [#295](https://github.com/tuna-os/blueshell/issues/295).
 | Namespace-runner-only jobs, release/deploy/docs-publish jobs | need `namespace-profile-*` runners or upstream secrets |
 | Dependabot/spell/prettier/alejandra/typos lint jobs | not behavioural drift; covered by upstream when it merges |
 
-No green run exists yet: GitHub only dispatches a workflow on the default
-branch, so the first real run is after merge. Gate 1 stays "in part" until then.
+The first fully green run is
+[51329629217](https://github.com/tuna-os/blueshell/actions/runs/51329629217),
+dispatched on `ptyxis-port` on 2026-12-23. On that evidence, Gate 1's drift row
+is met for the subset listed under "Running here", with these limits:
+
+- `test-esctest` is excluded from the claimed subset. It is report-only, as it
+  is upstream, so its check stays green when cases fail and its success does not
+  prove that every esctest case passes. Read the tally in the run's step summary
+  instead. A failure in any other `upstream-tests.yml` job fails its check.
+- `build-linux` (x86_64) is not part of that run. `ptyxis-tests.yml` runs it as
+  a separate check.
+- The row does not claim that every sync PR is tested automatically. The call
+  from `upstream-sync.yml` does that only once that workflow is switched on
+  again; until then, testing before a merge takes the manual dispatch described
+  above.
