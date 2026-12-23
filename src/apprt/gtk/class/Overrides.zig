@@ -124,3 +124,133 @@ pub fn parse(arena_alloc: Allocator, arguments_it: *glib.VariantIter) ParseError
         .title = title,
     };
 }
+
+/// Parse an array of strings (`as`), the type that the `app.new-window` and
+/// `app.new-tab` actions receive over D-Bus.
+fn testParse(arena_alloc: Allocator, arguments: []const [*:0]const u8) ParseError!Overrides {
+    const array = glib.Variant.newStrv(arguments.ptr, @intCast(arguments.len)).refSink();
+    defer array.unref();
+
+    var it: glib.VariantIter = undefined;
+    _ = it.init(array);
+    return parse(arena_alloc, &it);
+}
+
+test "Overrides: no arguments" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    try testing.expectEqualDeep(none, try testParse(arena.allocator(), &.{}));
+}
+
+test "Overrides: -e collects the remaining arguments verbatim" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    const overrides = try testParse(arena.allocator(), &.{
+        "--title=before",
+        "-e",
+        "nvim",
+        " a b ",
+        "--title=after",
+        "-e",
+    });
+
+    const expected: []const [:0]const u8 = &.{ "nvim", " a b ", "--title=after", "-e" };
+    try testing.expectEqualDeep(
+        @as(?configpkg.Command, .{ .direct = expected }),
+        overrides.command,
+    );
+    try testing.expectEqualStrings("before", overrides.title.?);
+}
+
+test "Overrides: -e arguments override --command" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+
+    const overridden = try testParse(alloc, &.{ "--command=top", "-e", "htop" });
+    const expected: []const [:0]const u8 = &.{"htop"};
+    try testing.expectEqualDeep(
+        @as(?configpkg.Command, .{ .direct = expected }),
+        overridden.command,
+    );
+
+    // A bare -e has nothing to run, so --command stays in effect.
+    const bare = try testParse(alloc, &.{ "--command=top", "-e" });
+    try testing.expectEqualStrings("top", bare.command.?.shell);
+}
+
+test "Overrides: values are trimmed" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    const overrides = try testParse(arena.allocator(), &.{
+        "--command=  echo hi  ",
+        "--working-directory= \t/tmp/my dir\n ",
+        "--title=\t my title \r\n",
+        "--shell-integration= fish ",
+    });
+
+    try testing.expectEqualStrings("echo hi", overrides.command.?.shell);
+    try testing.expectEqualStrings("/tmp/my dir", overrides.working_directory.?);
+    try testing.expectEqualStrings("my title", overrides.title.?);
+    try testing.expectEqual(.fish, overrides.shell_integration.?);
+}
+
+test "Overrides: empty --command is an error" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    try testing.expectError(
+        error.ValueRequired,
+        testParse(arena.allocator(), &.{"--command= "}),
+    );
+}
+
+test "Overrides: invalid --shell-integration is skipped" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    const overrides = try testParse(arena.allocator(), &.{
+        "--shell-integration=not-a-shell",
+        "--title=still parsed",
+    });
+
+    try testing.expect(overrides.shell_integration == null);
+    try testing.expectEqualStrings("still parsed", overrides.title.?);
+}
+
+test "Overrides: non-string variants are skipped" {
+    const testing = std.testing;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    // An array has a single element type, so mix types with a tuple.
+    const children = [_]*glib.Variant{
+        glib.Variant.newInt32(1),
+        glib.Variant.newString("--title=title"),
+        glib.Variant.newString("-e"),
+        glib.Variant.newBoolean(1),
+        glib.Variant.newString("top"),
+    };
+    const tuple = glib.Variant.newTuple(&children, children.len).refSink();
+    defer tuple.unref();
+
+    var it: glib.VariantIter = undefined;
+    _ = it.init(tuple);
+    const overrides = try parse(arena.allocator(), &it);
+
+    const expected: []const [:0]const u8 = &.{"top"};
+    try testing.expectEqualDeep(
+        @as(?configpkg.Command, .{ .direct = expected }),
+        overrides.command,
+    );
+    try testing.expectEqualStrings("title", overrides.title.?);
+}

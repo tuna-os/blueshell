@@ -636,7 +636,7 @@ concurrency, updated action pins, the header comment and the job `if:` guard.
 **What we added:** `container_spawn_token: ?u64 = null` plus its entry
 in `Overrides.none` (#174). The token hands a freshly created surface
 the claim to a stashed container-spawn transaction (master fd and
-title/icon metadata).
+title/icon metadata). Unit tests for `parse` sit at the end of the file.
 
 **Why it can break:** upstream changes the `Overrides` fields, the
 `parse` function, or any `newTabPage` call site — every `Overrides`
@@ -645,7 +645,8 @@ spawn token need the field threaded through.
 
 **Resolution recipe:** keep the `container_spawn_token` field and its
 `none` entry; thread it through any new `Overrides` literals or
-`newTabPage`/`newTabForWindow` call sites upstream adds.
+`newTabPage`/`newTabForWindow` call sites upstream adds. Keep the tests at
+the end of the file, and update them if upstream changes what `parse` accepts.
 
 ---
 
