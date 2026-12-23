@@ -239,9 +239,12 @@ jobs:
           echo "- skipped (up to date, or a sync PR is already open): ${SKIPPED}" >> "$GITHUB_STEP_SUMMARY"
           echo "- clean rebase: ${CLEAN}" >> "$GITHUB_STEP_SUMMARY"
 
-  # A squash-merged sync carries upstream's content but not its history, so
-  # the next rebase would replay the same commits. This records the ancestry
-  # with a merge commit that leaves the tree unchanged.
+  # A squash-merged sync carries upstream's content but not its history. This
+  # records the ancestry with a merge commit that leaves the tree unchanged, so
+  # a later hand-made `git merge` of upstream starts from the landed commit, and
+  # the metadata above reports only newer upstream commits. It does not help the
+  # `rebase` job: that replays the fork's commits and drops merges, so it stops
+  # at the same conflicts either way.
   record-ancestry:
     if: >-
       github.repository == 'tuna-os/blueshell' &&

@@ -33,9 +33,23 @@ resumes.
 > fine on any week that rebased cleanly.
 
 **Recording ancestry after a squash merge.** A sync PR that lands as a
-squash commit brings in upstream's content but not its history, so the
-next run would replay the same upstream commits. Only after that content
-is on `ptyxis-port`, dispatch the workflow there with the full upstream SHA:
+squash commit brings in upstream's content but not its history. Recording
+that history moves the merge-base to the landed upstream commit:
+
+- A later sync made by hand with `git merge upstream/main` (as in #271)
+  no longer meets the conflicts that the landed sync already resolved.
+- The weekly run's upstream commit range starts at the landed commit, and
+  the run stands down while upstream has nothing newer.
+
+It does **not** make the weekly rebase cleaner. `git rebase upstream/main`
+replays the fork's own commits and drops merge commits, so it replays the
+same commits and stops at the same conflicts with or without the record.
+Expect a conflict issue again once upstream moves on, and resolve it with a
+merge if replaying the fork's history is not worth it. Release provenance
+and the conflict-map check find the right base without the record too.
+
+Only after the sync's content is on `ptyxis-port`, dispatch the workflow
+there with the full upstream SHA:
 
 ```bash
 gh workflow run upstream-sync.yml --repo tuna-os/blueshell \
