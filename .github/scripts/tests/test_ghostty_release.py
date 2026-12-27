@@ -3,6 +3,7 @@ import json
 import importlib.util
 import os
 from pathlib import Path
+import stat
 import tarfile
 import tempfile
 import unittest
@@ -18,6 +19,9 @@ class ArchiveTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / 'app'
         (self.root / 'bin').mkdir(parents=True)
+        # Clear any setgid bit inherited from the temp directory.
+        self.root.chmod(0o755)
+        (self.root / 'bin').chmod(0o755)
         (self.root / 'bin/ghostty').write_bytes(b'payload')
         (self.root / 'bin/ghostty').chmod(0o755)
         (self.root / 'ghostty').symlink_to('bin/ghostty')
@@ -45,9 +49,11 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(target=target):
                 link = self.root / 'escape'
                 link.symlink_to(target)
-                with self.assertRaisesRegex(ValueError, 'escaping symlink'):
-                    exporter.archive_tree(self.root, Path(self.temp.name) / 'bad.tar.gz')
-                link.unlink()
+                try:
+                    with self.assertRaisesRegex(ValueError, 'escaping symlink'):
+                        exporter.archive_tree(self.root, Path(self.temp.name) / 'bad.tar.gz')
+                finally:
+                    link.unlink(missing_ok=True)
 
     def test_reject_special_files_and_privileged_mode(self):
         fifo = self.root / 'fifo'
@@ -56,6 +62,14 @@ class ArchiveTests(unittest.TestCase):
             exporter.archive_tree(self.root, Path(self.temp.name) / 'bad.tar.gz')
         fifo.unlink()
         (self.root / 'bin/ghostty').chmod(0o4755)
+        with self.assertRaisesRegex(ValueError, 'privileged mode'):
+            exporter.archive_tree(self.root, Path(self.temp.name) / 'bad.tar.gz')
+
+    def test_reject_setgid_directory(self):
+        # The kernel drops S_ISGID on chmod unless the caller is in the file's group.
+        os.chown(self.root / 'bin', -1, os.getegid())
+        (self.root / 'bin').chmod(0o2755)
+        self.assertTrue((self.root / 'bin').lstat().st_mode & stat.S_ISGID)
         with self.assertRaisesRegex(ValueError, 'privileged mode'):
             exporter.archive_tree(self.root, Path(self.temp.name) / 'bad.tar.gz')
 
