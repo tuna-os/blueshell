@@ -558,3 +558,161 @@ test "lineAssignsKeybind" {
     try std.testing.expect(!lineAssignsKeybind("# keybind = backspace=text:\\x7f", "backspace"));
     try std.testing.expect(!lineAssignsKeybind("keybind = delete=text:\\x7f", "backspace"));
 }
+
+// ---------------------------------------------------------------------
+// Fuzz targets. The config file is arbitrary user text, so the line
+// matchers and the text-rewriting functions must hold up on any bytes.
+
+/// Encode a corpus entry the way `std.testing.Smith.slice` reads it back:
+/// a little-endian u32 length, then the bytes.
+fn fuzzSeed(comptime bytes: []const u8) []const u8 {
+    // Forced to comptime so the result is static, not on this stack frame.
+    return comptime &std.mem.toBytes(std.mem.nativeToLittle(u32, bytes.len)) ++ bytes;
+}
+
+const fuzz_corpus: []const []const u8 = &.{
+    fuzzSeed(
+        \\# my config
+        \\background-opacity = 0.5
+        \\font-family = X
+        \\background-opacity = 0.6
+        \\
+    ),
+    // No trailing newline.
+    fuzzSeed("a = 1\nfont-size = 11"),
+    fuzzSeed("font-size=10\n  font-size\t=\t13\n# font-size = 9\nfont-size-foo = 1\n"),
+    fuzzSeed(
+        \\keybind = backspace=text:\x7f
+        \\  keybind=ctrl+t = new_tab
+        \\# keybind = ctrl+t=close_surface
+        \\keybind = ctrl+d=inspector:toggle
+        \\
+    ),
+    fuzzSeed("\n\n"),
+    fuzzSeed("font-size"),
+    fuzzSeed(""),
+};
+
+const fuzz_keys = [_][]const u8{ "font-size", "keybind", "background-opacity", "" };
+const fuzz_binds = [_][]const u8{ "ctrl+t", "backspace", "keybind", "" };
+
+fn fuzzLineMatchers(_: void, smith: *std.testing.Smith) !void {
+    var buf: [2048]u8 = undefined;
+    const bytes = buf[0..smith.slice(&buf)];
+
+    var iter = std.mem.splitScalar(u8, bytes, '\n');
+    while (iter.next()) |line| {
+        const trimmed = std.mem.trimStart(u8, line, " \t");
+        for (fuzz_keys) |key| {
+            if (lineAssignsKey(line, key)) {
+                try std.testing.expect(std.mem.startsWith(u8, trimmed, key));
+                try std.testing.expect(trimmed.len == 0 or trimmed[0] != '#');
+            }
+        }
+        for (fuzz_binds) |bind| {
+            if (lineAssignsKeybind(line, bind)) {
+                try std.testing.expect(std.mem.startsWith(u8, trimmed, "keybind"));
+                try std.testing.expect(std.mem.indexOf(u8, trimmed, bind) != null);
+            }
+        }
+    }
+}
+
+test "config_bridge fuzz: line matchers" {
+    try std.testing.fuzz({}, fuzzLineMatchers, .{ .corpus = fuzz_corpus });
+}
+
+const LineMatcher = union(enum) {
+    key: []const u8,
+    keybind: []const u8,
+
+    fn matches(self: LineMatcher, line: []const u8) bool {
+        return switch (self) {
+            .key => |k| lineAssignsKey(line, k),
+            .keybind => |b| lineAssignsKeybind(line, b),
+        };
+    }
+};
+
+/// Every line of `orig` that `m` does not match must appear in `out`,
+/// in the same order.
+fn expectKeptLines(orig: []const u8, out: []const u8, m: LineMatcher) !void {
+    var out_iter = std.mem.splitScalar(u8, out, '\n');
+    var orig_iter = std.mem.splitScalar(u8, orig, '\n');
+    next: while (orig_iter.next()) |line| {
+        if (m.matches(line)) continue;
+        while (out_iter.next()) |o| {
+            if (std.mem.eql(u8, o, line)) continue :next;
+        }
+        std.debug.print("line lost: {any}\norig: {any}\nout: {any}\n", .{ line, orig, out });
+        return error.TestUnexpectedResult;
+    }
+}
+
+/// The last line of `out` that `m` matches must equal `expected`, or
+/// there must be no such line when `expected` is null.
+fn expectLastAssignment(out: []const u8, m: LineMatcher, expected: ?[]const u8) !void {
+    var last: ?[]const u8 = null;
+    var iter = std.mem.splitScalar(u8, out, '\n');
+    while (iter.next()) |line| {
+        if (m.matches(line)) last = line;
+    }
+    if (expected) |e| {
+        try std.testing.expect(last != null);
+        try std.testing.expectEqualStrings(e, last.?);
+    } else {
+        try std.testing.expectEqual(@as(?[]const u8, null), last);
+    }
+}
+
+fn fuzzTextEdits(_: void, smith: *std.testing.Smith) !void {
+    const alloc = std.testing.allocator;
+    var buf: [2048]u8 = undefined;
+    const bytes = buf[0..smith.slice(&buf)];
+
+    var tf = try TestFile.init(alloc);
+    defer tf.deinit(alloc);
+
+    const key_m: LineMatcher = .{ .key = "font-size" };
+    const bind_m: LineMatcher = .{ .keybind = "ctrl+t" };
+
+    try tf.write(bytes);
+    try setKey(alloc, "font-size", "12", tf.path);
+    {
+        const out = try tf.read(alloc);
+        defer alloc.free(out);
+        try expectKeptLines(bytes, out, key_m);
+        try expectLastAssignment(out, key_m, "font-size = 12");
+    }
+
+    try tf.write(bytes);
+    try setKeybind(alloc, "ctrl+t", "new_tab", tf.path);
+    {
+        const out = try tf.read(alloc);
+        defer alloc.free(out);
+        try expectKeptLines(bytes, out, bind_m);
+        try expectLastAssignment(out, bind_m, "keybind = ctrl+t=new_tab");
+    }
+
+    try tf.write(bytes);
+    try setKeybind(alloc, "ctrl+t", null, tf.path);
+    {
+        const out = try tf.read(alloc);
+        defer alloc.free(out);
+        try expectKeptLines(bytes, out, bind_m);
+        try expectLastAssignment(out, bind_m, null);
+    }
+
+    try tf.write(bytes);
+    try removeKey(alloc, "font-size", tf.path);
+    {
+        const out = try tf.read(alloc);
+        defer alloc.free(out);
+        try expectKeptLines(bytes, out, key_m);
+        try expectLastAssignment(out, key_m, null);
+    }
+}
+
+test "config_bridge fuzz: text edits" {
+    try std.testing.fuzz({}, fuzzTextEdits, .{ .corpus = fuzz_corpus });
+}
