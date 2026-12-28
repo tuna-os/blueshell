@@ -117,34 +117,41 @@ fn indexOfIgnoreCase(haystack: []const u8, needle: []const u8) ?usize {
 
 const ws = " \t\r\n";
 
-/// Interpreters whose first non-option argument is the script being run,
-/// so `node /usr/lib/claude-code/cli.js` can identify an agent.
-fn isInterpreter(path: []const u8) bool {
-    const base = if (std.mem.lastIndexOfScalar(u8, path, '/')) |i| path[i + 1 ..] else path;
-    if (std.mem.startsWith(u8, base, "python")) return true;
-    const names = [_][]const u8{ "node", "nodejs", "bun", "deno", "ruby", "perl", "sh", "bash" };
-    for (names) |n| if (std.mem.eql(u8, base, n)) return true;
+/// Last non-empty '/'-separated component of `path` (empty if none).
+fn lastComponent(path: []const u8) []const u8 {
+    var it = std.mem.splitBackwardsScalar(u8, path, '/');
+    while (it.next()) |comp| if (comp.len > 0) return comp;
+    return "";
+}
+
+/// Whether `comp` equals `name`, or starts with `name` followed by a
+/// non-alphanumeric character (`claude-code`, `claude_code`, `claude.js`
+/// match `claude`; `claudette` does not). ASCII case-insensitive.
+fn componentMatches(comp: []const u8, name: []const u8) bool {
+    if (comp.len < name.len) return false;
+    if (!std.ascii.eqlIgnoreCase(comp[0..name.len], name)) return false;
+    return comp.len == name.len or !std.ascii.isAlphanumeric(comp[name.len]);
+}
+
+/// Whether any component of the path-like `token` matches `name`.
+fn pathHasAgent(token: []const u8, name: []const u8) bool {
+    var comps = std.mem.splitScalar(u8, token, '/');
+    while (comps.next()) |comp| {
+        if (comp.len > 0 and componentMatches(comp, name)) return true;
+    }
     return false;
 }
 
-/// Whether the path-like `token` names the agent: its last component
-/// equals `name`, or a directory component is `name` followed by a
-/// non-alphanumeric character (e.g. `claude-code`). ASCII case-insensitive.
-fn pathHasAgent(token: []const u8, name: []const u8) bool {
-    var comps = std.mem.splitScalar(u8, token, '/');
-    var cur = comps.next();
-    while (cur) |comp| {
-        const next_comp = comps.next();
-        if (next_comp == null) {
-            if (std.ascii.eqlIgnoreCase(comp, name)) return true;
-        } else if (comp.len >= name.len and
-            std.ascii.eqlIgnoreCase(comp[0..name.len], name) and
-            (comp.len == name.len or !std.ascii.isAlphanumeric(comp[name.len])))
-        {
-            return true;
-        }
-        cur = next_comp;
-    }
+fn isPython(base: []const u8) bool {
+    return std.mem.startsWith(u8, base, "python");
+}
+
+/// Interpreters whose script argument can identify an agent, so
+/// `node /usr/lib/claude-code/cli.js` is detected.
+fn isInterpreter(base: []const u8) bool {
+    if (isPython(base)) return true;
+    const names = [_][]const u8{ "node", "nodejs", "bun", "deno", "ruby", "perl", "sh", "bash" };
+    for (names) |n| if (std.mem.eql(u8, base, n)) return true;
     return false;
 }
 
@@ -172,13 +179,27 @@ fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
 
     var tokens = std.mem.tokenizeAny(u8, cmdline, ws);
     const prog = tokens.next() orelse return false;
-    if (pathHasAgent(prog, name)) return true;
+    const base = lastComponent(prog);
+    if (componentMatches(base, name)) return true;
 
-    // Only an interpreter's script argument counts; later arguments are
-    // data (`grep claude file`, `vim ~/claude-notes/todo.md`).
-    if (!isInterpreter(prog)) return false;
+    // Only an interpreter's script (or python -m module) counts; other
+    // arguments are data (`grep claude file`, `vim ~/claude-notes/todo.md`).
+    if (!isInterpreter(base)) return false;
+    const python = isPython(base);
+    const runner = std.mem.eql(u8, base, "bun") or std.mem.eql(u8, base, "deno");
+    var skipped_subcommand = false;
     while (tokens.next()) |tok| {
+        if (python and std.mem.eql(u8, tok, "-m")) {
+            const module = tokens.next() orelse return false;
+            return componentMatches(module, name);
+        }
         if (tok[0] == '-') continue;
+        if (runner and !skipped_subcommand and
+            (std.mem.eql(u8, tok, "run") or std.mem.eql(u8, tok, "x")))
+        {
+            skipped_subcommand = true;
+            continue;
+        }
         return pathHasAgent(tok, name);
     }
     return false;
@@ -190,20 +211,23 @@ fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
 /// spaces. A name matches if it equals comm (ASCII case-insensitive), or
 /// by one of these rules on the cmdline, also case-insensitive:
 ///
-/// - Program: argv[0], split on '/', has a last component equal to the
-///   name, or a directory component that is the name followed by a
-///   non-alphanumeric character.
+/// - Program: the last path component of argv[0] equals the name or
+///   starts with it followed by a non-alphanumeric character
+///   (`claude-code`, `claude_code`; not `claudette`). Directory components
+///   of argv[0] don't count.
 /// - Script: when argv[0] is an interpreter (node, bun, deno, python*,
-///   ruby, perl, sh, bash), the first argument not starting with '-'
-///   matches by the same component rule.
+///   ruby, perl, sh, bash), the first argument not starting with '-' is the
+///   script, and any of its path components matches by the same rule. For
+///   bun and deno a leading `run` or `x` is skipped. For python*, the
+///   token after `-m` is the module and is checked instead.
 /// - Names containing '/' or whitespace (`gh copilot`) are searched in the
 ///   whole cmdline, bounded by non-alphanumeric characters or its edges.
 ///
-/// So `claude` matches `claude`, `/usr/bin/claude` and
-/// `node /usr/lib/claude-code/cli.js`, but not `vim codex-notes.md` (for
-/// `codex`), `pip install requests` (for `pi`),
-/// `git commit -m fix-claude-docs`, `grep claude file` or
-/// `vim ~/claude-notes/todo.md`.
+/// So `claude` matches `claude`, `/usr/local/bin/claude-code --resume`,
+/// `node /usr/lib/claude-code/cli.js` and `bun run /opt/claude-code/cli.js`,
+/// but not `vim codex-notes.md` (for `codex`), `pip install requests` (for
+/// `pi`), `git commit -m fix-claude-docs`, `grep claude file`,
+/// `./claude-notes/run.sh` or `bun run build`.
 pub fn matchAgent(
     names: []const [:0]const u8,
     comm: []const u8,
@@ -388,4 +412,23 @@ test "agent_monitor: matchAgent names with a slash or whitespace" {
     try testing.expect(matchAgent(&.{"gh copilot"}, "gh", "xgh copilot") == null);
     // A later whole-word hit is found after an earlier unbounded one.
     try testing.expect(matchAgent(&.{"gh copilot"}, "gh", "xgh copilot; gh copilot") != null);
+}
+
+test "agent_monitor: matchAgent component rules for program and script" {
+    const testing = std.testing;
+    const claude = [_][:0]const u8{"claude"};
+    const codex = [_][:0]const u8{"codex"};
+    const pi = [_][:0]const u8{"pi"};
+
+    try testing.expect(matchAgent(&claude, "x", "/usr/local/bin/claude-code --resume") != null);
+    try testing.expect(matchAgent(&claude, "node", "node /usr/lib/claude-code") != null);
+    try testing.expect(matchAgent(&claude, "bun", "bun run /opt/claude-code/cli.js") != null);
+    try testing.expect(matchAgent(&codex, "deno", "deno run -A /opt/codex/cli.ts") != null);
+    try testing.expect(matchAgent(&claude, "python3", "python3 -m claude_agent") != null);
+
+    // Directory components of argv[0] don't count.
+    try testing.expect(matchAgent(&pi, "foo", "/home/u/pi-hole/bin/foo") == null);
+    try testing.expect(matchAgent(&claude, "run.sh", "./claude-notes/run.sh") == null);
+    // The `run` subcommand is skipped, not taken as the script.
+    try testing.expect(matchAgent(&claude, "bun", "bun run build") == null);
 }
