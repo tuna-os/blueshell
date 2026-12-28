@@ -111,6 +111,9 @@ touch upstream files, so they cannot conflict during an upstream rebase:
   would need AT-SPI (e.g. dogtail) inside the CI container; the hooks
   are in place (`--gtk-single-instance=false`, isolated XDG dirs) if we
   want to grow that lane.
-- Upstream's full `zig build test` suite is not run in fork CI (slow,
-  and upstream already gates it); the fork CI still *compiles* the full
-  app, so upstream breakage that affects us shows up as a compile error.
+- `ptyxis-tests.yml` runs only the filtered fork suites (`config_bridge`,
+  `profile_store`, `preferences_logic`, `agent_monitor`, plus a few
+  shell-integration filters). The full `zig build test` runs separately
+  on every pull request in `.github/workflows/zig-test.yml`, which covers
+  the other Zig unit tests too (for example `osc_palette`, `Overrides`,
+  `container_spawn` and `palette`). `upstream-tests.yml` also runs it.
