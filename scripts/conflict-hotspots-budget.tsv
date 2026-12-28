@@ -44,7 +44,7 @@
 1	src/apprt/gtk/ui/1.5/tab.blp
 154	src/apprt/gtk/ui/1.5/window.blp
 1	src/config.zig
-253	src/config/Config.zig
+257	src/config/Config.zig
 11	src/config/theme.zig
 1	src/main_ghostty.zig
 241	src/termio/Exec.zig

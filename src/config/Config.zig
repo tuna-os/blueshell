@@ -1237,8 +1237,12 @@ command: ?Command = null,
 /// dashboard, and "Next Blocked Agent" in the main menu jumps to the next
 /// tab waiting on input.
 ///
-/// A process matches if its name equals the value or its command line
-/// contains it (so `claude` also matches `node …/claude-code/cli.js`).
+/// A process matches if its name equals the value, or if its command line
+/// runs it: the program's file name is the value, optionally followed by a
+/// non-alphanumeric character (`claude-code`), or an interpreter (`node`,
+/// `bun`, `deno`, `python`, ...) runs a script whose path has such a
+/// component (`node …/claude-code/cli.js`) or a python `-m` module. Other
+/// arguments, such as `vim claude-notes.md`, are ignored.
 /// This can be repeated to detect multiple agents. Detection is
 /// heuristic: state classification is based on output activity and
 /// prompt-like text, in the spirit of herdr.
