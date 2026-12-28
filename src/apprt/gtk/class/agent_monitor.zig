@@ -204,7 +204,7 @@ fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
 /// `codex`), `pip install requests` (for `pi`),
 /// `git commit -m fix-claude-docs`, `grep claude file` or
 /// `vim ~/claude-notes/todo.md`.
-matchAgent(
+pub fn matchAgent(
     names: []const [:0]const u8,
     comm: []const u8,
     cmdline: []const u8,
