@@ -79,6 +79,7 @@ beryesa
 binaryfire
 bitigchi
 bkircher
+bkorumaz
 bleikurr
 bo2themax
 bousii
@@ -142,6 +143,7 @@ drepper
 dungdm93
 dzhlobo
 edsarmiento
+eikehein
 ekaterinepapava
 ekusiadadus
 elias8
@@ -188,10 +190,12 @@ heaths
 heddxh heddxh
 heitoraugustoln
 helium777
+hermanmalik
 -highimpact-dev Disrespectful AI user
 hlcfan
 howdeploy
 hqnna
+hu13
 huge
 hulet
 i999rri
@@ -265,7 +269,9 @@ lotheac
 louisunlimited
 luisnquin
 lynicis
+m-cro
 mac0ne
+mackness
 maddythewisp
 magnussp
 mahnokropotkinvich
@@ -370,6 +376,7 @@ reo101
 rewdy
 rgehan
 rhodes-b
+-ridloabelian slop comment machine gun
 rightaditya
 -riskirills66 Demonstrated indefensibly poor taste, judgement and AI steering capabilities
 rjwittams
@@ -416,6 +423,7 @@ tdgroot
 tdslot
 teddytennant
 thapakrish
+thauma109
 thirstycrow
 -thomas-trijindev No human in the loop
 thomasfedb
@@ -455,6 +463,7 @@ yamshta
 ydah
 yeager
 yinxiangshi
+zariel
 -zaviro
 zenangst
 zenyr
