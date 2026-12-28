@@ -276,7 +276,7 @@ fn detectForegroundAgent(
     var cmd_buf: [512]u8 = undefined;
     const cmdline: []u8 = readProcFile(pgrp, "cmdline", &cmd_buf) orelse
         cmd_buf[0..0];
-    // cmdline is NUL-separated argv; flatten for substring matching.
+    // cmdline is NUL-separated argv; flatten to spaces; matchAgent splits on whitespace.
     for (cmdline) |*c| {
         if (c.* == 0) c.* = ' ';
     }

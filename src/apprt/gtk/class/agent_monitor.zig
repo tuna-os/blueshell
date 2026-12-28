@@ -115,25 +115,71 @@ fn indexOfIgnoreCase(haystack: []const u8, needle: []const u8) ?usize {
     return null;
 }
 
-fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
-    var tokens = std.mem.tokenizeAny(u8, cmdline, " \t\r\n");
-    while (tokens.next()) |token| {
-        var comps = std.mem.splitScalar(u8, token, '/');
-        var cur = comps.next();
-        while (cur) |comp| {
-            const next_comp = comps.next();
-            if (next_comp == null) {
-                // Basename: must be exactly the agent name.
-                if (std.ascii.eqlIgnoreCase(comp, name)) return true;
-            } else if (comp.len >= name.len and
-                std.ascii.eqlIgnoreCase(comp[0..name.len], name) and
-                (comp.len == name.len or !std.ascii.isAlphanumeric(comp[name.len])))
-            {
-                // Directory component such as `claude-code`.
-                return true;
-            }
-            cur = next_comp;
+const ws = " \t\r\n";
+
+/// Interpreters whose first non-option argument is the script being run,
+/// so `node /usr/lib/claude-code/cli.js` can identify an agent.
+fn isInterpreter(path: []const u8) bool {
+    const base = if (std.mem.lastIndexOfScalar(u8, path, '/')) |i| path[i + 1 ..] else path;
+    if (std.mem.startsWith(u8, base, "python")) return true;
+    const names = [_][]const u8{ "node", "nodejs", "bun", "deno", "ruby", "perl", "sh", "bash" };
+    for (names) |n| if (std.mem.eql(u8, base, n)) return true;
+    return false;
+}
+
+/// Whether the path-like `token` names the agent: its last component
+/// equals `name`, or a directory component is `name` followed by a
+/// non-alphanumeric character (e.g. `claude-code`). ASCII case-insensitive.
+fn pathHasAgent(token: []const u8, name: []const u8) bool {
+    var comps = std.mem.splitScalar(u8, token, '/');
+    var cur = comps.next();
+    while (cur) |comp| {
+        const next_comp = comps.next();
+        if (next_comp == null) {
+            if (std.ascii.eqlIgnoreCase(comp, name)) return true;
+        } else if (comp.len >= name.len and
+            std.ascii.eqlIgnoreCase(comp[0..name.len], name) and
+            (comp.len == name.len or !std.ascii.isAlphanumeric(comp[name.len])))
+        {
+            return true;
         }
+        cur = next_comp;
+    }
+    return false;
+}
+
+/// Whether `name` occurs in `haystack` with a non-alphanumeric character
+/// (or the string edge) on both sides. ASCII case-insensitive.
+fn containsBounded(haystack: []const u8, name: []const u8) bool {
+    var from: usize = 0;
+    while (indexOfIgnoreCase(haystack[from..], name)) |rel| {
+        const start = from + rel;
+        const end = start + name.len;
+        const before_ok = start == 0 or !std.ascii.isAlphanumeric(haystack[start - 1]);
+        const after_ok = end == haystack.len or !std.ascii.isAlphanumeric(haystack[end]);
+        if (before_ok and after_ok) return true;
+        from = start + 1;
+    }
+    return false;
+}
+
+fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
+    // A name with a '/' or whitespace can't equal one path component,
+    // so look for it in the whole command line.
+    if (std.mem.indexOfAny(u8, name, "/ \t\r\n") != null) {
+        return containsBounded(cmdline, name);
+    }
+
+    var tokens = std.mem.tokenizeAny(u8, cmdline, ws);
+    const prog = tokens.next() orelse return false;
+    if (pathHasAgent(prog, name)) return true;
+
+    // Only an interpreter's script argument counts; later arguments are
+    // data (`grep claude file`, `vim ~/claude-notes/todo.md`).
+    if (!isInterpreter(prog)) return false;
+    while (tokens.next()) |tok| {
+        if (tok[0] == '-') continue;
+        return pathHasAgent(tok, name);
     }
     return false;
 }
@@ -141,15 +187,24 @@ fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
 /// Match the pty's foreground process against the configured agent list.
 /// `comm` is the process group leader's comm (no trailing newline);
 /// `cmdline` is its full command line with NULs already replaced by
-/// spaces. A name matches if it equals comm, or if some whitespace-separated
-/// cmdline token, split on '/', has a path component that either is the
-/// name (the last component, i.e. the basename) or starts with the name
-/// followed by a non-alphanumeric character (a directory component). So
-/// `claude` matches `claude`, `/usr/bin/claude` and
+/// spaces. A name matches if it equals comm (ASCII case-insensitive), or
+/// by one of these rules on the cmdline, also case-insensitive:
+///
+/// - Program: argv[0], split on '/', has a last component equal to the
+///   name, or a directory component that is the name followed by a
+///   non-alphanumeric character.
+/// - Script: when argv[0] is an interpreter (node, bun, deno, python*,
+///   ruby, perl, sh, bash), the first argument not starting with '-'
+///   matches by the same component rule.
+/// - Names containing '/' or whitespace (`gh copilot`) are searched in the
+///   whole cmdline, bounded by non-alphanumeric characters or its edges.
+///
+/// So `claude` matches `claude`, `/usr/bin/claude` and
 /// `node /usr/lib/claude-code/cli.js`, but not `vim codex-notes.md` (for
-/// `codex`), `pip install requests` (for `pi`) or
-/// `git commit -m fix-claude-docs`. Comparison is ASCII case-insensitive.
-pub fn matchAgent(
+/// `codex`), `pip install requests` (for `pi`),
+/// `git commit -m fix-claude-docs`, `grep claude file` or
+/// `vim ~/claude-notes/todo.md`.
+matchAgent(
     names: []const [:0]const u8,
     comm: []const u8,
     cmdline: []const u8,
@@ -287,4 +342,50 @@ test "agent_monitor: matchAgent rejects substring-only cmdline hits" {
         "node",
         "node /usr/lib/claude-code/cli.js chat",
     ).?);
+}
+
+test "agent_monitor: matchAgent limits cmdline matches to program and script" {
+    const testing = std.testing;
+    const claude = [_][:0]const u8{"claude"};
+    const codex = [_][:0]const u8{"codex"};
+
+    // Data arguments never match, even as a whole word or directory part.
+    try testing.expect(matchAgent(&claude, "grep", "grep claude file") == null);
+    try testing.expect(matchAgent(&claude, "man", "man claude") == null);
+    try testing.expect(matchAgent(&claude, "vim", "vim /home/u/claude-notes/todo.md") == null);
+    try testing.expect(matchAgent(&codex, "less", "less ~/codex-docs/README") == null);
+    try testing.expect(matchAgent(&claude, "node", "node app.js /opt/claude/x") == null);
+
+    // Directory component must end at a non-alphanumeric boundary.
+    try testing.expect(matchAgent(&claude, "node", "node /opt/claudette/cli.js") == null);
+    try testing.expect(matchAgent(&claude, "node", "node /opt/claude_code/cli.js") != null);
+    try testing.expect(matchAgent(&claude, "node", "node /opt/claude/cli.js") != null);
+
+    // Case-insensitive, interpreter flags skipped, trailing slash.
+    try testing.expect(matchAgent(&claude, "node", "node /opt/Claude-Code/cli.js") != null);
+    try testing.expect(matchAgent(&claude, "node", "node --no-warnings /usr/bin/claude") != null);
+    try testing.expect(matchAgent(&claude, "python3", "python3 -u /opt/claude-code/main.py") != null);
+    try testing.expect(matchAgent(&claude, "node", "node /usr/lib/claude/") != null);
+    try testing.expect(matchAgent(&claude, "bash", "/usr/bin/CLAUDE --resume") != null);
+    try testing.expect(matchAgent(&claude, "node", "node") == null);
+    try testing.expect(matchAgent(&claude, "x", "") == null);
+}
+
+test "agent_monitor: matchAgent names with a slash or whitespace" {
+    const testing = std.testing;
+
+    try testing.expectEqualStrings("gh copilot", matchAgent(
+        &.{"gh copilot"},
+        "gh",
+        "gh copilot suggest",
+    ).?);
+    try testing.expectEqualStrings("claude-code/cli.js", matchAgent(
+        &.{"claude-code/cli.js"},
+        "node",
+        "node /usr/lib/claude-code/cli.js chat",
+    ).?);
+    try testing.expect(matchAgent(&.{"gh copilot"}, "gh", "gh copilots") == null);
+    try testing.expect(matchAgent(&.{"gh copilot"}, "gh", "xgh copilot") == null);
+    // A later whole-word hit is found after an earlier unbounded one.
+    try testing.expect(matchAgent(&.{"gh copilot"}, "gh", "xgh copilot; gh copilot") != null);
 }
