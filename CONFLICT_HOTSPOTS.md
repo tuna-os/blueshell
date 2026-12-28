@@ -269,6 +269,9 @@ parser-injection message is broadly useful for embedders.
   `src/config.zig`.
 - `@"agent-detect": RepeatableString`, `@"agent-notify": bool`,
   `@"agent-colors": bool` — the RFC #22 agent-awareness options.
+  The `agent-detect` doc comment spells out the `matchAgent` rules
+  (program name, interpreter script, `-m` module), so it runs longer
+  than a one-line note.
 - **A changed upstream default:** `@"window-theme"` was `.auto`, we ship
   `.system`, together with the rewritten doc comment above it.
 - **Flatpak host config.** `loadDefaultFiles` now calls
