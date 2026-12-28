@@ -115,12 +115,40 @@ fn indexOfIgnoreCase(haystack: []const u8, needle: []const u8) ?usize {
     return null;
 }
 
+fn cmdlineHasAgent(cmdline: []const u8, name: []const u8) bool {
+    var tokens = std.mem.tokenizeAny(u8, cmdline, " \t\r\n");
+    while (tokens.next()) |token| {
+        var comps = std.mem.splitScalar(u8, token, '/');
+        var cur = comps.next();
+        while (cur) |comp| {
+            const next_comp = comps.next();
+            if (next_comp == null) {
+                // Basename: must be exactly the agent name.
+                if (std.ascii.eqlIgnoreCase(comp, name)) return true;
+            } else if (comp.len >= name.len and
+                std.ascii.eqlIgnoreCase(comp[0..name.len], name) and
+                (comp.len == name.len or !std.ascii.isAlphanumeric(comp[name.len])))
+            {
+                // Directory component such as `claude-code`.
+                return true;
+            }
+            cur = next_comp;
+        }
+    }
+    return false;
+}
+
 /// Match the pty's foreground process against the configured agent list.
 /// `comm` is the process group leader's comm (no trailing newline);
 /// `cmdline` is its full command line with NULs already replaced by
-/// spaces. A name matches if it equals comm, or appears as a path
-/// component / word inside the command line (so `claude` matches both a
-/// `claude` binary and `node /usr/lib/claude-code/cli.js`).
+/// spaces. A name matches if it equals comm, or if some whitespace-separated
+/// cmdline token, split on '/', has a path component that either is the
+/// name (the last component, i.e. the basename) or starts with the name
+/// followed by a non-alphanumeric character (a directory component). So
+/// `claude` matches `claude`, `/usr/bin/claude` and
+/// `node /usr/lib/claude-code/cli.js`, but not `vim codex-notes.md` (for
+/// `codex`), `pip install requests` (for `pi`) or
+/// `git commit -m fix-claude-docs`. Comparison is ASCII case-insensitive.
 pub fn matchAgent(
     names: []const [:0]const u8,
     comm: []const u8,
@@ -129,7 +157,7 @@ pub fn matchAgent(
     for (names) |name| {
         if (name.len == 0) continue;
         if (std.ascii.eqlIgnoreCase(comm, name)) return name;
-        if (indexOfIgnoreCase(cmdline, name)) |_| return name;
+        if (cmdlineHasAgent(cmdline, name)) return name;
     }
     return null;
 }
@@ -240,6 +268,23 @@ test "agent_monitor: matchAgent comm and cmdline" {
         "CODEX",
         "",
     ).?);
+    try testing.expectEqualStrings("claude", matchAgent(
+        &names,
+        "node",
+        "node /usr/bin/claude",
+    ).?);
     try testing.expect(matchAgent(&names, "bash", "bash -l") == null);
     try testing.expect(matchAgent(&.{}, "claude", "claude") == null);
+}
+
+test "agent_monitor: matchAgent rejects substring-only cmdline hits" {
+    const testing = std.testing;
+    try testing.expect(matchAgent(&.{"codex"}, "vim", "vim codex-notes.md") == null);
+    try testing.expect(matchAgent(&.{"pi"}, "pip", "pip install requests") == null);
+    try testing.expect(matchAgent(&.{"claude"}, "git", "git commit -m fix-claude-docs") == null);
+    try testing.expectEqualStrings("claude", matchAgent(
+        &.{"claude"},
+        "node",
+        "node /usr/lib/claude-code/cli.js chat",
+    ).?);
 }
