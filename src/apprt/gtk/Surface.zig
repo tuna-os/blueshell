@@ -103,6 +103,11 @@ pub fn externalMasterFd(self: *Self) ?c_int {
     return self.surface.externalMasterFd();
 }
 
+/// Program status (OSC 7501) reported by the running program.
+pub fn programStatus(self: *Self, event: @import("../program_status.zig").Event) void {
+    self.surface.programStatus(event);
+}
+
 /// Redraw the inspector for our surface.
 pub fn redrawInspector(self: *Self) void {
     self.surface.redrawInspector();

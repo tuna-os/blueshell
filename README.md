@@ -28,7 +28,7 @@ Never post account credentials or API keys in issues or pull requests.
 | **Profiles** | Ptyxis-style per-profile config snapshots — palette, font, opacity, cursor, command, scrollback |
 | **Preferences window** | Full Ptyxis-style UI — palette picker, font, cursor, scrollback, window theme, shell integration, notifications |
 | **Light / dark** | Follows the desktop light/dark preference out of the box; the Ptyxis-style System / Light / Dark picker in the main menu overrides it |
-| **Agent awareness** | herdr-style AI agent tracking (opt-in via `agent-detect`) — per-tab idle / working / blocked / done badges, desktop notifications, blocked-tab tint, "Next Blocked Agent" |
+| **Agent awareness** | Tab badges for programs that report their status ([OSC 7501](https://www.superlogical.com/rex/docs/build/program-status)), with screen-based guessing for other agents (opt-in via `agent-detect`) — idle / working / blocked / done / failed, desktop notifications, blocked-tab tint, "Next Blocked Agent" |
 | **Splits / tabs** | Ghostty splits + tab overview |
 | **Command palette** | Ghostty fuzzy command palette |
 | **Desktop** | GNOME / Libadwaita, Wayland + X11 |
@@ -182,6 +182,21 @@ pick up new VMs).
 
 NSL is not currently supported; see the [NSL provider evaluation](docs/nsl-provider-evaluation.md)
 for the compatibility probe and remaining work.
+
+---
+
+## Program status
+
+A program that sends [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status)
+gets a tab badge with no configuration, including inside containers and over
+SSH. To try it:
+
+```sh
+printf '\033]7501;state=blocked:kind=permission:app=demo\033\\'; sleep 10
+```
+
+A tab with several panes shows the most urgent one. Set `agent-notify = true`
+for desktop notifications and `agent-colors = true` to tint blocked panes.
 
 ---
 

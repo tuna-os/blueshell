@@ -1572,6 +1572,7 @@ pub const Surface = extern struct {
         // Keep our property up to date for anyone listening.
         const priv = self.private();
         priv.child_exited = true;
+        priv.agent.processExited(self, if (priv.config) |c| c.get() else null);
         self.as(gobject.Object).notifyByPspec(
             properties.@"child-exited".impl.param_spec,
         );
@@ -2536,6 +2537,22 @@ pub const Surface = extern struct {
 
         // agent-detect: start the agent monitor when the feature is enabled.
         priv.agent.start(self, config, agentTick);
+    }
+
+    /// Program status (OSC 7501) from the terminal; see surface_agent.zig.
+    pub fn programStatus(self: *Self, event: @import("../../program_status.zig").Event) void {
+        const priv = self.private();
+        priv.agent.handle(self, if (priv.config) |c| c.get() else null, event);
+    }
+
+    /// The agent or program state shown for this surface.
+    pub fn getAgentState(self: *Self) @import("agent_monitor.zig").State {
+        return self.private().agent.state;
+    }
+
+    /// What the running program says it is doing, if it says.
+    pub fn describeProgramStatus(self: *Self, buf: []u8) ?[:0]const u8 {
+        return self.private().agent.reports.describe(buf);
     }
 
     /// Timer trampoline for the agent monitor (RFC #22); the logic lives

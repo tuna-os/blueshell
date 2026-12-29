@@ -14,6 +14,8 @@ const terminal = @import("../terminal/main.zig");
 const terminfo = @import("../terminfo/main.zig");
 const posix = std.posix;
 
+const has_program_status = @import("../build_config.zig").app_runtime == .gtk;
+
 const log = std.log.scoped(.io_handler);
 
 /// This is used as the handler for the terminal.Stream type. This is
@@ -388,8 +390,9 @@ pub const StreamHandler = struct {
             .title_pop,
             .kitty_dnd,
             .osc_unknown,
-            .program_status,
             => {},
+
+            .program_status => self.programStatus(value),
         }
     }
 
@@ -968,6 +971,11 @@ pub const StreamHandler = struct {
 
         // Clear the progress bar
         self.progressReport(.{ .state = .remove });
+
+        // Clear program status records
+        if (has_program_status) self.surfaceMessageWriter(.{
+            .program_status = .{ .report = .{ .state = null } },
+        });
     }
 
     /// Record a Kitty clipboard protocol session grant so future
@@ -1533,11 +1541,15 @@ pub const StreamHandler = struct {
                 self.surfaceMessageWriter(.{ .stop_command = code });
             },
 
+            // A new prompt means whatever was running has ended.
+            .fresh_line_new_prompt => if (has_program_status) {
+                self.surfaceMessageWriter(.{ .program_status = .prompt });
+            },
+
             // Handled by Terminal, no special handling by us
             .end_prompt_start_input,
             .end_prompt_start_input_terminate_eol,
             .fresh_line,
-            .fresh_line_new_prompt,
             .new_command,
             .prompt_start,
             => {},
@@ -1981,6 +1993,24 @@ pub const StreamHandler = struct {
         // Note: we don't have to do a queueRender here because every
         // processed stream will queue a render once it is done processing
         // the read() syscall.
+    }
+
+    /// OSC 7501. Only the GTK app presents program status, so other
+    /// builds neither claim support nor forward reports.
+    fn programStatus(self: *StreamHandler, cmd: terminal.osc.Command.ProgramStatus) void {
+        if (!has_program_status) return;
+        switch (cmd) {
+            .query => |terminator| switch (terminator) {
+                inline else => |t| self.messageWriter(.{
+                    .write_stable = "\x1b]7501;" ++
+                        @import("../terminal/osc/parsers/program_status.zig").query_reply ++
+                        comptime t.string(),
+                }),
+            },
+            .report => |report| self.surfaceMessageWriter(.{
+                .program_status = .{ .report = .init(report) },
+            }),
+        }
     }
 
     /// Display a GUI progress report.

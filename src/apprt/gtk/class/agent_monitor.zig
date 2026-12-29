@@ -27,6 +27,24 @@ pub const State = enum {
     working,
     blocked,
     done,
+    /// A program reported an error (OSC 7501 only; never guessed).
+    failed,
+
+    /// The more urgent of two states, for combining split panes.
+    pub fn urgent(a: State, b: State) State {
+        return if (b.urgency() > a.urgency()) b else a;
+    }
+
+    fn urgency(self: State) u8 {
+        return switch (self) {
+            .none => 0,
+            .idle => 1,
+            .working => 2,
+            .done => 3,
+            .failed => 4,
+            .blocked => 5,
+        };
+    }
 };
 
 /// One observation tick's worth of inputs to the state machine.
@@ -72,6 +90,14 @@ pub const blocked_patterns = [_][]const u8{
     "proceed?",
     "allow this",
 };
+
+test "agent_monitor: the most urgent pane wins" {
+    const testing = std.testing;
+    try testing.expectEqual(State.blocked, State.urgent(.blocked, .working));
+    try testing.expectEqual(State.blocked, State.urgent(.working, .blocked));
+    try testing.expectEqual(State.done, State.urgent(.working, .done));
+    try testing.expectEqual(State.idle, State.urgent(.none, .idle));
+}
 
 /// Advance the state machine by one tick.
 pub fn next(prev: State, in: Input) State {

@@ -8,6 +8,10 @@
 //! upstream file only carries the call sites, a timer trampoline and one
 //! `Private` field (see UPSTREAM_SYNC.md, "Additions over modifications").
 //! The pure state machine and pattern tables are in `agent_monitor.zig`.
+//!
+//! A program that reports its own status (OSC 7501, `program_status.zig`)
+//! is believed over the heuristics: while any record exists, the screen is
+//! not sampled. Reports need no `agent-detect` entry.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -21,6 +25,7 @@ const i18n = @import("../../../os/i18n.zig");
 const Application = @import("application.zig").Application;
 const Surface = @import("surface.zig").Surface;
 const agent_monitor = @import("agent_monitor.zig");
+const program_status = @import("../../program_status.zig");
 
 const log = std.log.scoped(.gtk_ghostty_surface);
 
@@ -28,6 +33,10 @@ const log = std.log.scoped(.gtk_ghostty_surface);
 /// sampling rate; agent_monitor.quiet_threshold is expressed in these
 /// ticks.
 pub const tick_ms = 2 * std.time.ms_per_s;
+
+/// A program can change state as fast as it can write, so report-driven
+/// notifications are limited to one per surface in this window.
+const notify_interval_us = 5 * std.time.us_per_s;
 
 /// Per-surface agent monitor state. A surface embeds one of these in its
 /// private data. The timer runs only while `agent-detect` is non-empty.
@@ -39,6 +48,10 @@ pub const AgentWatch = struct {
     quiet_ticks: u32 = 0,
     name: [32]u8 = undefined,
     name_len: u8 = 0,
+    /// What the heuristics last concluded. `state` is what is shown.
+    guess: agent_monitor.State = .none,
+    reports: program_status.Store = .{},
+    notified_at: i64 = 0,
 
     /// Start ticking when the feature is enabled and no timer runs yet.
     /// The disabled case is handled inside `tick`, which notices the
@@ -57,6 +70,7 @@ pub const AgentWatch = struct {
 
     /// Remove the timer, if any. Called when the surface is disposed.
     pub fn stop(self: *AgentWatch) void {
+        self.reports.deinit(Application.default().allocator());
         if (self.timer) |timer| {
             if (glib.Source.remove(timer) == 0) {
                 log.warn("unable to remove agent timer", .{});
@@ -71,9 +85,113 @@ pub const AgentWatch = struct {
         surface: *Surface,
         config: ?*const configpkg.Config,
     ) void {
-        if (self.state != .done) return;
-        self.seen = false;
-        self.setState(surface, config, .none);
+        self.reports.acknowledge();
+        if (self.guess == .done) {
+            self.seen = false;
+            self.guess = .none;
+        }
+        self.refresh(surface, config);
+    }
+
+    /// Handle a report or a new shell prompt from the terminal.
+    pub fn handle(
+        self: *AgentWatch,
+        surface: *Surface,
+        config: ?*const configpkg.Config,
+        event: program_status.Event,
+    ) void {
+        switch (event) {
+            .prompt => self.reports.programEnded(),
+            .report => |update| {
+                const alloc = Application.default().allocator();
+                const news = self.reports.apply(alloc, update) catch |err| {
+                    log.warn("unable to store program status: {}", .{err});
+                    return;
+                };
+
+                // The program speaks for itself now; forget the guess so
+                // that its exit isn't announced a second time.
+                self.seen = false;
+                self.guess = .none;
+                self.screen_hash = 0;
+                self.quiet_ticks = 0;
+
+                self.refresh(surface, config);
+                if (news) self.notifyReport(surface, config, &update);
+                return;
+            },
+        }
+        self.refresh(surface, config);
+    }
+
+    /// The child process exited.
+    pub fn processExited(
+        self: *AgentWatch,
+        surface: *Surface,
+        config: ?*const configpkg.Config,
+    ) void {
+        self.reports.programEnded();
+        self.refresh(surface, config);
+    }
+
+    /// Show the reported state if there is one, else the guess.
+    fn refresh(
+        self: *AgentWatch,
+        surface: *Surface,
+        config: ?*const configpkg.Config,
+    ) void {
+        const state: agent_monitor.State = if (self.reports.summary()) |reported|
+            switch (reported) {
+                .idle => .idle,
+                .working => .working,
+                .done => .done,
+                .failed => .failed,
+                .blocked => .blocked,
+            }
+        else
+            self.guess;
+        if (!self.setState(surface, config, state)) {
+            // Same state, but the message or progress may have changed.
+            announce(surface, state);
+        }
+    }
+
+    /// Tell the containing tab to redraw its badge and tooltip.
+    fn announce(surface: *Surface, state: agent_monitor.State) void {
+        _ = surface.as(gtk.Widget).activateActionVariant(
+            "tab.agent-state",
+            glib.Variant.newString(@tagName(state)),
+        );
+    }
+
+    fn notifyReport(
+        self: *AgentWatch,
+        surface: *Surface,
+        config_: ?*const configpkg.Config,
+        update: *const program_status.Update,
+    ) void {
+        const config = config_ orelse return;
+        if (!config.@"agent-notify" or surface.getFocused()) return;
+
+        const now = glib.getMonotonicTime();
+        if (self.notified_at != 0 and now - self.notified_at < notify_interval_us) return;
+        self.notified_at = now;
+
+        const title = switch (update.state.?) {
+            .blocked => i18n._("Waiting for Input"),
+            .done => i18n._("Finished"),
+            .failed => i18n._("Failed"),
+            .idle, .working => return,
+        };
+
+        var app = self.reports.appFor(update.id());
+        if (app.len == 0) app = "A program";
+        var buf: [256]u8 = undefined;
+        const body = if (update.msg_len > 0)
+            std.mem.printSentinel(&buf, "{s}: {s}", .{ app, update.msg() }, 0)
+        else
+            std.mem.printSentinel(&buf, "{s}", .{app}, 0);
+        surface.sendDesktopNotification(std.mem.span(title), body catch return);
     }
 
     /// One agent monitor tick: inspect the pty's foreground process,
@@ -92,9 +210,13 @@ pub const AgentWatch = struct {
             self.seen = false;
             self.screen_hash = 0;
             self.quiet_ticks = 0;
-            self.setState(surface, config, .none);
+            self.guess = .none;
+            self.refresh(surface, config);
             return @intFromBool(glib.SOURCE_REMOVE);
         }
+
+        // Reports beat guesses; don't sample the screen while one is live.
+        if (self.reports.summary() != null) return @intFromBool(glib.SOURCE_CONTINUE);
 
         const core_surface = surface.core() orelse
             return @intFromBool(glib.SOURCE_CONTINUE);
@@ -114,7 +236,8 @@ pub const AgentWatch = struct {
         if (detected == null and !self.seen) {
             self.screen_hash = 0;
             self.quiet_ticks = 0;
-            self.setState(surface, config, .none);
+            self.guess = .none;
+            self.refresh(surface, config);
             return @intFromBool(glib.SOURCE_CONTINUE);
         }
 
@@ -141,14 +264,16 @@ pub const AgentWatch = struct {
             self.quiet_ticks +|= 1;
         }
 
-        const next_state = agent_monitor.next(self.state, .{
+        const prev_guess = self.guess;
+        self.guess = agent_monitor.next(prev_guess, .{
             .agent_present = detected != null,
             .agent_seen = self.seen,
             .screen_changed = changed,
             .quiet_ticks = self.quiet_ticks,
             .tail = dump[dump.len -| 2048..],
         });
-        self.setState(surface, config, next_state);
+        self.refresh(surface, config);
+        self.notifyGuess(surface, config, prev_guess);
 
         return @intFromBool(glib.SOURCE_CONTINUE);
     }
@@ -160,19 +285,16 @@ pub const AgentWatch = struct {
         surface: *Surface,
         config_: ?*const configpkg.Config,
         state: agent_monitor.State,
-    ) void {
+    ) bool {
         const prev = self.state;
-        if (prev == state) return;
+        if (prev == state) return false;
         self.state = state;
         log.debug("agent state {s} -> {s}", .{ @tagName(prev), @tagName(state) });
 
         // Badge on our containing tab (bubbles to the Tab widget).
-        _ = surface.as(gtk.Widget).activateActionVariant(
-            "tab.agent-state",
-            glib.Variant.newString(@tagName(state)),
-        );
+        announce(surface, state);
 
-        const config = config_ orelse return;
+        const config = config_ orelse return true;
 
         // Background tint while blocked (agent-colors).
         if (config.@"agent-colors") {
@@ -182,10 +304,20 @@ pub const AgentWatch = struct {
                 resetTint(surface);
             }
         }
+        return true;
+    }
 
-        // Desktop notifications (agent-notify): working -> blocked and
-        // (working|blocked) -> done, only when the surface isn't focused —
-        // a focused tab is already being watched.
+    /// Desktop notifications (agent-notify) for guessed states: working ->
+    /// blocked and (working|blocked) -> done, only when the surface isn't
+    /// focused — a focused tab is already being watched.
+    fn notifyGuess(
+        self: *AgentWatch,
+        surface: *Surface,
+        config: *const configpkg.Config,
+        prev: agent_monitor.State,
+    ) void {
+        const state = self.guess;
+        if (prev == state) return;
         if (config.@"agent-notify" and !surface.getFocused()) notify: {
             const alloc = Application.default().allocator();
             const name: []const u8 = if (self.name_len > 0)
