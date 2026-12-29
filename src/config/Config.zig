@@ -1253,6 +1253,8 @@ command: ?Command = null,
 
 /// Send a desktop notification when a detected agent (see `agent-detect`)
 /// becomes blocked on a question or finishes, and the tab is not focused.
+/// This also covers programs that report their own status with OSC 7501;
+/// those show tab badges without being listed in `agent-detect`.
 /// Defaults to false.
 @"agent-notify": bool = false,
 

@@ -231,6 +231,7 @@ const container_icons = [_][]const u8{
     "agent-idle-symbolic",
     "agent-blocked-symbolic",
     "agent-done-symbolic",
+    "agent-failed-symbolic",
 };
 
 /// Generate the resources at the root prefix.

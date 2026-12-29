@@ -452,6 +452,9 @@ pub const Tab = extern struct {
             );
             return;
         }
+
+        // A pane was added or removed, so the tab's state may differ.
+        self.refreshAgentState();
     }
 
     fn propActiveSurface(
@@ -531,26 +534,41 @@ pub const Tab = extern struct {
         return self.private().agent_state;
     }
 
-    /// Handle an agent state report from one of our surfaces (bubbled up
-    /// as `tab.agent-state` with the state name as parameter). Updates the
-    /// TabPage indicator icon and pulses needs-attention on blocked/done.
+    /// One of our surfaces changed state (`tab.agent-state`).
     fn actionAgentState(
         _: *gio.SimpleAction,
-        parameter_: ?*glib.Variant,
+        _: ?*glib.Variant,
         self: *Self,
     ) callconv(.c) void {
-        const parameter = parameter_ orelse return;
-        var len: usize = 0;
-        const str_ptr = glib.Variant.getString(parameter, &len);
-        const state = std.meta.stringToEnum(
-            agent_monitor.State,
-            str_ptr[0..len],
-        ) orelse return;
+        self.refreshAgentState();
+    }
 
-        const priv = self.private();
-        priv.agent_state = state;
+    /// Show the most urgent state of any pane on the TabPage indicator and
+    /// pulse needs-attention when it is one the user should act on.
+    fn refreshAgentState(self: *Self) void {
+        var state: agent_monitor.State = .none;
+        var urgent: ?*Surface = null;
+        if (self.getSurfaceTree()) |tree| {
+            var it = tree.iterator();
+            while (it.next()) |entry| {
+                const next = state.urgent(entry.view.getAgentState());
+                if (next != state) urgent = entry.view;
+                state = next;
+            }
+        }
 
         const page = self.getTabPage() orelse return;
+
+        var buf: [256]u8 = undefined;
+        const tooltip = if (urgent) |surface|
+            surface.describeProgramStatus(&buf)
+        else
+            null;
+        page.setIndicatorTooltip(tooltip orelse "");
+
+        const priv = self.private();
+        if (priv.agent_state == state) return;
+        priv.agent_state = state;
 
         // These ship in our gresource (src/apprt/gtk/icons), so they
         // resolve on any system regardless of the installed icon theme.
@@ -560,6 +578,7 @@ pub const Tab = extern struct {
             .working => "agent-working-symbolic",
             .blocked => "agent-blocked-symbolic",
             .done => "agent-done-symbolic",
+            .failed => "agent-failed-symbolic",
         };
         if (icon_name) |name| {
             const themed = gio.ThemedIcon.new(name.ptr);
@@ -572,7 +591,7 @@ pub const Tab = extern struct {
         // Pulse attention for the states a user should act on, but only
         // on unselected tabs (matching the bell behavior above). Selection
         // clears the pulse; the indicator icon stays.
-        if ((state == .blocked or state == .done) and
+        if ((state == .blocked or state == .done or state == .failed) and
             page.getSelected() == 0)
         {
             page.setNeedsAttention(@intFromBool(true));

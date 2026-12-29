@@ -1180,6 +1180,10 @@ pub fn handleMessage(self: *Surface, msg: Message) !void {
             };
         },
 
+        .program_status => |v| if (@hasDecl(apprt.Surface, "programStatus")) {
+            self.rt_surface.programStatus(v);
+        },
+
         .progress_report => |v| {
             _ = self.rt_app.performAction(
                 .{ .surface = self },

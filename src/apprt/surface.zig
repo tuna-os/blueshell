@@ -6,6 +6,7 @@ const build_config = @import("../build_config.zig");
 const App = @import("../App.zig");
 const Surface = @import("../Surface.zig");
 const renderer = @import("../renderer.zig");
+const program_status = @import("program_status.zig");
 const terminal = @import("../terminal/main.zig");
 const Config = @import("../config.zig").Config;
 const MessageData = @import("../datastruct/main.zig").MessageData;
@@ -139,6 +140,9 @@ pub const Message = union(enum) {
 
     /// Report the progress of an action using a GUI element
     progress_report: terminal.osc.Command.ProgressReport,
+
+    /// Program status (OSC 7501) for this surface.
+    program_status: program_status.Event,
 
     /// A command has started in the shell, start a timer.
     start_command,

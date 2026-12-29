@@ -241,6 +241,29 @@ and finds the corresponding `ui/1.5/preferences-window.blp`.
 
 ---
 
+## `src/apprt/surface.zig` + `src/termio/stream_handler.zig` — MEDIUM risk
+
+**What we added:** OSC 7501 program status for the GTK app. `Message` gets
+a `program_status` variant; `stream_handler.zig` answers the support query,
+forwards reports, and reports new prompts and full resets. The payload and
+record store are in the fork-owned `src/apprt/program_status.zig`.
+
+**Why it can break:** upstream implements the parser and libghostty-vt
+effect already, and may wire OSC 7501 into the app itself.
+
+**Resolution recipe:** if upstream handles `.program_status` in the app,
+prefer its plumbing and keep only the GTK presentation.
+
+---
+
+## `src/apprt/gtk.zig` — LOW risk
+
+**What we added:** two test imports for fork-owned GTK-free modules.
+
+**Resolution recipe:** keep the imports beside upstream's list.
+
+---
+
 ## `src/termio/message.zig` + `src/termio/Thread.zig` — LOW risk
 
 **What we added:** an `inject_output: WriteReq.Alloc` message variant
@@ -367,8 +390,9 @@ issue.
 - A `title-prefix` property on `Tab` (Ptyxis-style, e.g. a container
   name followed by " · "), prepended to the computed title unless a
   title override is set.
-- The agent-state badge: per-tab idle / working / blocked / done
-  indicator, its icons, and the needs-attention pulse (RFC #22).
+- The agent-state badge: per-tab idle / working / blocked / done / failed
+  indicator, its icons, and the needs-attention pulse (RFC #22). The tab
+  takes the most urgent state of its panes and recomputes on tree changes.
 - `tab.blp` threads `template.title-prefix` into the `computed_title`
   bind expression's argument list.
 

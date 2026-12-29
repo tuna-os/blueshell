@@ -13,6 +13,8 @@ test {
     @import("std").testing.refAllDecls(@This());
     _ = @import("gtk/class/tab_color_dialog.zig");
     _ = @import("gtk/desktop_notifications.zig");
+    _ = @import("gtk/class/agent_monitor.zig");
+    _ = @import("program_status.zig");
     _ = @import("gtk/ext.zig");
     _ = @import("gtk/gsettings.zig");
     _ = @import("gtk/key.zig");
