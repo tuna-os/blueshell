@@ -26,7 +26,7 @@
 3	AGENTS.md
 237	CONTRIBUTING.md
 418	HACKING.md
-499	README.md
+514	README.md
 8	build.zig.zon
 60	flatpak/com.mitchellh.ghostty-debug.yml
 59	flatpak/com.mitchellh.ghostty.yml
