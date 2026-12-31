@@ -186,6 +186,8 @@ pub const Store = struct {
 
     /// One line describing the most urgent record, the newest one on a
     /// tie, such as "omp (40%): Running tests". Null if there are none.
+    /// The result is Pango markup, for the tab tooltip: `msg` is escaped
+    /// and cut short if `buf` is too small.
     pub fn describe(self: *const Store, buf: []u8) ?[:0]const u8 {
         const urgent = self.summary() orelse return null;
         var i = self.records.items.len;
@@ -202,12 +204,29 @@ pub const Store = struct {
         else
             "";
         const separator = if (record.msg_len > 0) ": " else "";
-        return std.mem.printSentinel(
+        const head = std.mem.print(
             buf,
-            "{s}{s}{s}{s}",
-            .{ app, progress, separator, record.msg() },
-            0,
-        ) catch null;
+            "{s}{s}{s}",
+            .{ app, progress, separator },
+        ) catch return null;
+        var len = head.len;
+        if (len >= buf.len) return null;
+
+        // `app` cannot hold markup characters, but `msg` is any text.
+        var it: std.unicode.Utf8Iterator = .{ .bytes = record.msg(), .i = 0 };
+        while (it.nextCodepointSlice()) |slice| {
+            const text = switch (slice[0]) {
+                '&' => "&amp;",
+                '<' => "&lt;",
+                '>' => "&gt;",
+                else => slice,
+            };
+            if (len + text.len >= buf.len) break;
+            @memcpy(buf[len..][0..text.len], text);
+            len += text.len;
+        }
+        buf[len] = 0;
+        return buf[0..len :0];
     }
 
     /// The `app` of a record, inherited from its nearest ancestor.
@@ -311,6 +330,41 @@ test "program_status: describe the most urgent record" {
     try testing.expectEqualStrings("omp (40%): Running tests", store.describe(&buf).?);
     _ = try store.apply(testing.allocator, testUpdate(.blocked, "a", ""));
     try testing.expectEqualStrings("omp", store.describe(&buf).?);
+}
+
+test "program_status: describe escapes Pango markup in msg" {
+    const testing = std.testing;
+    var store: Store = .{};
+    defer store.deinit(testing.allocator);
+
+    // "a & <b>x</b>"
+    _ = try store.apply(testing.allocator, .init(.{
+        .state = .working,
+        .data = "state=working:app=omp:msg=YSAmIDxiPng8L2I+",
+    }));
+    var buf: [256]u8 = undefined;
+    try testing.expectEqualStrings("omp: a &amp; &lt;b&gt;x&lt;/b&gt;", store.describe(&buf).?);
+}
+
+test "program_status: describe truncates between whole entities" {
+    const testing = std.testing;
+    var store: Store = .{};
+    defer store.deinit(testing.allocator);
+
+    var update = testUpdate(.working, "", "omp");
+    @memset(&update.msg_buf, '&');
+    update.msg_len = max_msg_bytes;
+    _ = try store.apply(testing.allocator, update);
+
+    // The size tab.zig passes; "omp: " plus 50 entities and no partial one.
+    var buf: [256]u8 = undefined;
+    const result = store.describe(&buf).?;
+    try testing.expectStringStartsWith(result, "omp: ");
+    var rest: []const u8 = result["omp: ".len..];
+    try testing.expectEqual(50 * "&amp;".len, rest.len);
+    while (rest.len > 0) : (rest = rest["&amp;".len..]) {
+        try testing.expectStringStartsWith(rest, "&amp;");
+    }
 }
 
 test "program_status: copy a parsed report" {
