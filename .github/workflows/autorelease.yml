@@ -119,9 +119,11 @@ jobs:
           version="$base.$((n + 1))"
 
           last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA" 2>/dev/null || true)"
-          # Paths a Blueshell release never ships, as in unreleased-fixes.yml.
+          # Paths a Blueshell release never ships or builds from, as in
+          # unreleased-fixes.yml.
           if [ -n "$last" ] && [ "$FORCE" != true ] && git diff --quiet "$last" "$SHA" -- . \
-              ':(exclude).github' ':(exclude)docs' ':(exclude)*.md' ':(exclude)flatpak/ghostty-stock'; then
+              ':(exclude).github' ':(exclude)docs' ':(exclude)*.md' ':(exclude)flatpak/ghostty-stock' \
+              ':(exclude)src/build/docker'; then
             echo "No shipped path changed between $last and ${SHA::12}: nothing to release." \
               | tee -a "$GITHUB_STEP_SUMMARY"
             echo "release=false" >> "$GITHUB_OUTPUT"
