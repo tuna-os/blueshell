@@ -13,7 +13,9 @@
 #
 # Between tags a merged security fix reaches nobody who installs a published
 # build, and nothing says that a tag is due. This check is the reminder. It
-# reads commit titles and tags, and it does not release anything.
+# reads commit messages and tags, and asks GitHub which merged pull requests
+# (or the issues they closed) have the `security` label. It does not release
+# anything.
 #
 # The script and its tests live in tuna-os/gtk-office-suite (tools/release),
 # where the check was accepted for every publishing repository
@@ -39,6 +41,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      # --github-label reads merged pull requests and the issues they closed.
+      pull-requests: read
+      issues: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -51,7 +56,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: tuna-os/gtk-office-suite
-          ref: b0bff11b87e0166f70fcdc1d56ae620f90258675
+          ref: c5ffc479983b078915b6ac277ca9d60d323642bd
           path: .release-check
           sparse-checkout: tools/release
           persist-credentials: false
@@ -59,24 +64,35 @@ jobs:
       - name: Blueshell - fail when a merged security fix has waited over 7 days for a v* tag
         # A fix counts when its title starts with `fix(security)`, or starts
         # with `fix`, `deps` or `build` and names an advisory (GHSA-, CVE-,
-        # RUSTSEC-).
+        # RUSTSEC-), when its message has a `Security-Fix: yes` line, or when
+        # its pull request (or an issue that it closed) has the `security`
+        # label. The same holds for the stock Ghostty step below.
         #
-        # The Flatpak is built from this whole directory, so every path
-        # counts except the ones a Blueshell release never ships: workflows,
-        # documentation and the stock Ghostty packaging (checked below).
+        # Path filter: the Flatpak is built from this whole directory, so
+        # every path counts except the ones a Blueshell release never ships or
+        # builds from: workflows, documentation, the stock Ghostty packaging
+        # (checked below) and the CI container images in src/build/docker.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 .release-check/tools/release/check_unreleased_security_fixes.py \
             --subject '^(fix\(security\)|(fix|deps|build)(\([a-z0-9-]+\))?: .*(RUSTSEC|GHSA|CVE)-[0-9a-z])' \
             --path . \
             --path ':(exclude).github' --path ':(exclude)docs' \
-            --path ':(exclude)*.md' --path ':(exclude)flatpak/ghostty-stock'
+            --path ':(exclude)*.md' --path ':(exclude)flatpak/ghostty-stock' \
+            --path ':(exclude)src/build/docker' \
+            --github-label security
 
       - name: Stock Ghostty - fail when a merged security fix has waited over 7 days for a ghostty-* tag
         # Runs also when the Blueshell step failed, so one red run names
         # every product that needs a release.
         if: ${{ !cancelled() }}
+        # Path filter: only the stock Ghostty packaging.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 .release-check/tools/release/check_unreleased_security_fixes.py \
             --tag-pattern 'ghostty-*' \
             --subject '^(fix\(security\)|(fix|deps|build)(\([a-z0-9-]+\))?: .*(RUSTSEC|GHSA|CVE)-[0-9a-z])' \
-            --path flatpak/ghostty-stock
+            --path flatpak/ghostty-stock \
+            --github-label security
