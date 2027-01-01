@@ -21,6 +21,7 @@ const global = @import("../../../global.zig");
 const compat_file = @import("../../../lib/compat/file.zig");
 
 const file_load = @import("../../../config/file_load.zig");
+const config_bridge = @import("config_bridge.zig");
 
 const log = std.log.scoped(.gtk_ptyxis_profile_store);
 
@@ -170,15 +171,8 @@ fn profileLess(_: void, a: Profile, b: Profile) bool {
 }
 
 pub fn copyFile(alloc: Allocator, src: []const u8, dst: []const u8) !void {
-    const data = blk: {
-        const f = std.Io.Dir.openFileAbsolute(global.io(), src, .{}) catch |err| switch (err) {
-            // No active config yet — start from empty.
-            error.FileNotFound => break :blk try alloc.alloc(u8, 0),
-            else => return err,
-        };
-        defer f.close(global.io());
-        break :blk try compat_file.readToEndAlloc(f, alloc, 16 * 1024 * 1024);
-    };
+    // No active config yet — start from empty.
+    const data = try config_bridge.readOrEmpty(alloc, src);
     defer alloc.free(data);
 
     const tmp = try std.fmt.allocPrint(alloc, "{s}.tmp", .{dst});
@@ -189,6 +183,74 @@ pub fn copyFile(alloc: Allocator, src: []const u8, dst: []const u8) !void {
         try f.writeStreamingAll(global.io(), data);
     }
     try std.Io.Dir.renameAbsolute(tmp, dst, global.io());
+}
+
+/// Carry an edit of the active profile over to the active config.
+/// `before` and `after` are the snapshot's contents around the edit. Only
+/// the assignments the edit changed are written, so comments and manual
+/// settings in the active config survive. Safe to repeat after a failure.
+pub fn syncEditIn(alloc: Allocator, before: []const u8, after: []const u8, config_path: []const u8) !void {
+    var arena: std.heap.ArenaAllocator = .init(alloc);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    const old = try assignments(a, before);
+    const new = try assignments(a, after);
+
+    // `font-family` is a list, so it is not part of `assignments`.
+    const old_font = config_bridge.fontFamilyState(before);
+    const new_font = config_bridge.fontFamilyState(after);
+    const font_kept = if (old_font) |o|
+        if (new_font) |n| std.mem.eql(u8, o, n) else false
+    else
+        new_font == null;
+    if (!font_kept) try config_bridge.setFontFamily(alloc, old_font, new_font, config_path);
+
+    for (old.keys()) |id| {
+        if (new.contains(id)) continue;
+        if (std.mem.startsWith(u8, id, keybind_id)) {
+            try config_bridge.setKeybind(alloc, id[keybind_id.len..], null, config_path);
+        } else {
+            try config_bridge.removeKey(alloc, id, config_path);
+        }
+    }
+
+    for (new.keys(), new.values()) |id, value| {
+        if (old.get(id)) |v| if (std.mem.eql(u8, v, value)) continue;
+        if (std.mem.startsWith(u8, id, keybind_id)) {
+            try config_bridge.setKeybind(alloc, id[keybind_id.len..], value, config_path);
+        } else {
+            try config_bridge.setKey(alloc, id, value, config_path);
+        }
+    }
+}
+
+const keybind_id = "keybind=";
+
+/// Map each assignment in `data` to its last value. Keys are tracked
+/// under their current names, and keybinds by their trigger so that each
+/// one is tracked separately.
+fn assignments(arena: Allocator, data: []const u8) !std.StringArrayHashMapUnmanaged([]const u8) {
+    var map: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
+    var lines = std.mem.splitScalar(u8, data, '\n');
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, " \t\r");
+        if (std.mem.startsWith(u8, trimmed, "#")) continue;
+        const eq = std.mem.indexOfScalar(u8, trimmed, '=') orelse continue;
+        var id: []const u8 = std.mem.trim(u8, trimmed[0..eq], " \t");
+        var value: []const u8 = std.mem.trim(u8, trimmed[eq + 1 ..], " \t");
+        if (std.mem.eql(u8, id, "keybind")) {
+            const sep = std.mem.indexOfScalar(u8, value, '=') orelse continue;
+            id = try std.mem.concat(arena, u8, &.{ keybind_id, std.mem.trim(u8, value[0..sep], " \t") });
+            value = value[sep + 1 ..];
+        } else if (std.mem.eql(u8, id, "font-family")) {
+            continue;
+        } else {
+            id = config_bridge.canonicalKey(id);
+        }
+        try map.put(arena, id, value);
+    }
+    return map;
 }
 
 /// Create a new profile by snapshotting the current active config.
@@ -426,6 +488,177 @@ test "profile_store: add/list/switch/delete round-trip" {
     try std.testing.expectError(
         error.ProfileNotFound,
         deleteIn(alloc, env.profiles_dir, "work"),
+    );
+}
+
+test "profile_store: profile edit keeps manual lines in the active config" {
+    const alloc = std.testing.allocator;
+    var env = try TestEnv.init(alloc);
+    defer env.deinit(alloc);
+
+    const before =
+        \\background-opacity = 0.9
+        \\theme = old
+        \\background = #000000
+        \\keybind = backspace=text:\x7f
+        \\keybind = delete=text:\x08
+        \\
+    ;
+    try env.writeConfig(before);
+    try addIn(alloc, env.config_path, env.profiles_dir, "work");
+    const profile = try profilePathIn(alloc, env.profiles_dir, "work");
+    defer alloc.free(profile);
+
+    // The user then edits the active config by hand.
+    try env.writeConfig(
+        \\# mine
+        \\background-opacity = 0.9
+        \\theme = old
+        \\background = #000000
+        \\window-padding-x = 8
+        \\keybind = ctrl+t=new_tab
+        \\keybind = backspace=text:\x7f
+        \\keybind = delete=text:\x08
+        \\
+    );
+
+    // A profile edit: change, add and remove assignments.
+    try config_bridge.setKey(alloc, "background-opacity", "0.5", profile);
+    try config_bridge.setKey(alloc, "cursor-opacity", "0.4", profile);
+    try config_bridge.removeKey(alloc, "background", profile);
+    try config_bridge.setKeybind(alloc, "backspace", "text:\\x08", profile);
+    try config_bridge.setKeybind(alloc, "delete", null, profile);
+    const after = try config_bridge.readOrEmpty(alloc, profile);
+    defer alloc.free(after);
+    try syncEditIn(alloc, before, after, env.config_path);
+
+    const cfg = try env.readConfig(alloc);
+    defer alloc.free(cfg);
+    try std.testing.expectEqualStrings(
+        \\# mine
+        \\background-opacity = 0.5
+        \\theme = old
+        \\window-padding-x = 8
+        \\keybind = ctrl+t=new_tab
+        \\cursor-opacity = 0.4
+        \\keybind = backspace=text:\x08
+        \\
+    , cfg);
+}
+
+/// Apply `edit` to a profile holding `before`, sync it into an active
+/// config holding `active`, and compare the result.
+fn expectSync(
+    before: []const u8,
+    active: []const u8,
+    edit: *const fn (Allocator, []const u8) anyerror!void,
+    expected: []const u8,
+) !void {
+    const alloc = std.testing.allocator;
+    var env = try TestEnv.init(alloc);
+    defer env.deinit(alloc);
+
+    try env.writeConfig(before);
+    try addIn(alloc, env.config_path, env.profiles_dir, "work");
+    const profile = try profilePathIn(alloc, env.profiles_dir, "work");
+    defer alloc.free(profile);
+    try env.writeConfig(active);
+
+    try edit(alloc, profile);
+    const after = try config_bridge.readOrEmpty(alloc, profile);
+    defer alloc.free(after);
+    // Twice, as a retry of a partly failed sync must be harmless.
+    for (0..2) |_| try syncEditIn(alloc, before, after, env.config_path);
+
+    const cfg = try env.readConfig(alloc);
+    defer alloc.free(cfg);
+    try std.testing.expectEqualStrings(expected, cfg);
+}
+
+const TestEdit = struct {
+    fn font(alloc: Allocator, path: []const u8) !void {
+        try config_bridge.setPrimaryFont(alloc, "C", path);
+    }
+
+    fn systemFont(alloc: Allocator, path: []const u8) !void {
+        try config_bridge.setPrimaryFont(alloc, "", path);
+    }
+
+    fn scrollback(alloc: Allocator, path: []const u8) !void {
+        try config_bridge.setKey(alloc, "scrollback-limit", "2", path);
+    }
+
+    fn boldOff(alloc: Allocator, path: []const u8) !void {
+        try config_bridge.setKey(alloc, "bold-color", "", path);
+    }
+};
+
+test "profile_store: profile font edit keeps manual fallback fonts" {
+    try expectSync(
+        "font-family = A\n",
+        "font-family = A\nfont-family = Manual\n",
+        TestEdit.font,
+        "font-family = C\nfont-family = Manual\n",
+    );
+    // No line matches the profile's old font: the chosen one still
+    // becomes primary.
+    try expectSync(
+        "font-family = A\n",
+        "font-family = Manual\n",
+        TestEdit.font,
+        "font-family = C\nfont-family = Manual\n",
+    );
+    try expectSync(
+        "font-size = 12\n",
+        "# mine\nfont-family = Manual\n",
+        TestEdit.font,
+        "# mine\nfont-family = C\nfont-family = Manual\n",
+    );
+    // The profile has a fallback of its own.
+    try expectSync(
+        "font-family = A\nfont-family = B\n",
+        "font-family = \"A\"\nfont-family = B\n",
+        TestEdit.font,
+        "font-family = C\nfont-family = B\n",
+    );
+}
+
+test "profile_store: profile font clear keeps manual fallback fonts" {
+    // The manual line stays in the file, and the reset after it makes
+    // the system font take effect.
+    try expectSync(
+        "font-family = A\n",
+        "font-family = A\nfont-family = Manual\ntheme = x\n",
+        TestEdit.systemFont,
+        "font-family = Manual\nfont-family = \ntheme = x\n",
+    );
+    try expectSync(
+        "font-family = A\n",
+        "font-family = A\n",
+        TestEdit.systemFont,
+        "font-family = \n",
+    );
+}
+
+test "profile_store: profile edit overrides renamed keys" {
+    try expectSync(
+        "scrollback-limit = 1\n",
+        "scrollback-limit = 1\nscrollback-limit-bytes = 5\n",
+        TestEdit.scrollback,
+        "scrollback-limit = 1\nscrollback-limit-bytes = 2\n",
+    );
+    // The profile itself uses both names.
+    try expectSync(
+        "scrollback-limit = 1\nscrollback-limit-bytes = 5\n",
+        "scrollback-limit-bytes = 5\n",
+        TestEdit.scrollback,
+        "scrollback-limit-bytes = 2\n",
+    );
+    try expectSync(
+        "bold-is-bright = true\n",
+        "bold-is-bright = true\n",
+        TestEdit.boldOff,
+        "bold-color = \n",
     );
 }
 

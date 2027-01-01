@@ -10,7 +10,8 @@
 //! - Doesn't understand `+=` (list-append) syntax — treats it as a
 //!   regular assignment and overwrites.
 //! - If a key appears multiple times, only the last occurrence is
-//!   replaced (matching Ghostty's load semantics: later wins).
+//!   replaced (matching Ghostty's load semantics: later wins). For
+//!   `font-family`, where every line counts, use `setFontFamily`.
 //! - Doesn't trigger a config reload — caller should request that
 //!   separately via the app's reload-config action.
 
@@ -31,7 +32,8 @@ pub fn resolveConfigPath(alloc: Allocator) ![]const u8 {
 
 /// Set the value of `key` in the user's config file. Creates the file
 /// (and its parent directory) if missing. Replaces the last existing
-/// occurrence of `key = ...`, otherwise appends a new line.
+/// occurrence of `key = ...` (under any of its names), otherwise appends
+/// a new line.
 pub fn setKey(alloc: Allocator, key: []const u8, value: []const u8, maybe_path: ?[]const u8) !void {
     const path = if (maybe_path) |p| try alloc.dupe(u8, p) else try resolveConfigPath(alloc);
     defer alloc.free(path);
@@ -76,7 +78,7 @@ pub fn setKey(alloc: Allocator, key: []const u8, value: []const u8, maybe_path: 
     var pos: usize = 0;
     while (iter.next()) |line| {
         defer pos += line.len + 1; // +1 for the \n that split consumed
-        if (lineAssignsKey(line, key)) {
+        if (lineSetsKey(line, key)) {
             last_match_start = pos;
             last_match_end = pos + line.len;
         }
@@ -146,7 +148,7 @@ pub fn setKeyList(alloc: Allocator, key: []const u8, values: []const []const u8,
     var iter = std.mem.splitScalar(u8, existing, '\n');
     var first = true;
     while (iter.next()) |line| {
-        if (lineAssignsKey(line, key)) continue;
+        if (lineSetsKey(line, key)) continue;
         if (!first) try out.append(alloc, '\n');
         try out.appendSlice(alloc, line);
         first = false;
@@ -304,6 +306,167 @@ pub fn setKeybind(alloc: Allocator, bind_key: []const u8, maybe_action: ?[]const
     try std.Io.Dir.renameAbsolute(tmp_path, path, global.io());
 
     log.info("config keybind write: {s} -> {s}", .{ bind_key, path });
+}
+
+/// What the `font-family` lines of `data` amount to: null if there are
+/// none, "" if they end up reset (the system font), otherwise the primary
+/// family. The result points into `data`.
+pub fn fontFamilyState(data: []const u8) ?[]const u8 {
+    var state: ?[]const u8 = null;
+    var iter = std.mem.splitScalar(u8, data, '\n');
+    while (iter.next()) |line| {
+        const value = fontFamilyValue(line) orelse continue;
+        if (value.len == 0 or state == null or state.?.len == 0) state = value;
+    }
+    return state;
+}
+
+/// Make `family` the primary font of the file, or the system font if it
+/// is "". See `setFontFamily`.
+pub fn setPrimaryFont(alloc: Allocator, family: []const u8, maybe_path: ?[]const u8) !void {
+    const path = if (maybe_path) |p| try alloc.dupe(u8, p) else try resolveConfigPath(alloc);
+    defer alloc.free(path);
+
+    var arena: std.heap.ArenaAllocator = .init(alloc);
+    defer arena.deinit();
+    const existing = try readOrEmpty(arena.allocator(), path);
+    try setFontFamily(alloc, fontFamilyState(existing), family, path);
+}
+
+/// Read a config file, treating a missing one as empty. Caller-owned.
+pub fn readOrEmpty(alloc: Allocator, path: []const u8) ![]u8 {
+    const f = std.Io.Dir.openFileAbsolute(global.io(), path, .{}) catch |err| switch (err) {
+        error.FileNotFound => return try alloc.alloc(u8, 0),
+        else => return err,
+    };
+    defer f.close(global.io());
+    return try compat_file.readToEndAlloc(f, alloc, 16 * 1024 * 1024);
+}
+
+/// Change the primary font from `old` to `new` (both as returned by
+/// `fontFamilyState`). `font-family` is a list in which the first entry
+/// is the primary font and an empty one resets it, so `setKey` can't be
+/// used. Other fonts in the file are kept as fallbacks. Clearing the
+/// font (`new` is "") puts a reset after them, which keeps their lines
+/// in the file but lets the system font take effect.
+pub fn setFontFamily(
+    alloc: Allocator,
+    old: ?[]const u8,
+    new: ?[]const u8,
+    maybe_path: ?[]const u8,
+) !void {
+    const path = if (maybe_path) |p| try alloc.dupe(u8, p) else try resolveConfigPath(alloc);
+    defer alloc.free(path);
+
+    var arena: std.heap.ArenaAllocator = .init(alloc);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    if (std.fs.path.dirname(path)) |dir| {
+        std.Io.Dir.createDirAbsolute(global.io(), dir, .default_dir) catch |err| switch (err) {
+            error.PathAlreadyExists => {},
+            else => return err,
+        };
+    }
+
+    const existing = try readOrEmpty(a, path);
+
+    var lines: std.ArrayList([]const u8) = .empty;
+    var iter = std.mem.splitScalar(u8, existing, '\n');
+    while (iter.next()) |line| try lines.append(a, line);
+    if (lines.getLast().len == 0) _ = lines.pop();
+
+    // Only the lines after the last reset are in effect.
+    var start: usize = 0;
+    for (lines.items, 0..) |line, i| {
+        const value = fontFamilyValue(line) orelse continue;
+        if (value.len == 0) start = i + 1;
+    }
+
+    // Drop the old primary. Dropping the new one too avoids a duplicate.
+    var i = start;
+    while (i < lines.items.len) {
+        const value = fontFamilyValue(lines.items[i]) orelse {
+            i += 1;
+            continue;
+        };
+        const is_old = if (old) |v| std.mem.eql(u8, value, v) else false;
+        const is_new = if (new) |v| std.mem.eql(u8, value, v) else false;
+        if (is_old or is_new) {
+            _ = lines.orderedRemove(i);
+        } else {
+            i += 1;
+        }
+    }
+
+    if (new) |family| {
+        var first: ?usize = null;
+        var last: ?usize = null;
+        for (lines.items, 0..) |line, n| {
+            if (fontFamilyValue(line) == null) continue;
+            if (n >= start and first == null) first = n;
+            last = n;
+        }
+
+        const new_line = try std.fmt.allocPrint(a, "font-family = {s}", .{family});
+        const after_last = if (last) |n| n + 1 else lines.items.len;
+        if (family.len > 0) {
+            try lines.insert(a, first orelse after_last, new_line);
+        } else if (first != null or last == null) {
+            try lines.insert(a, after_last, new_line);
+        }
+    }
+
+    var out: std.ArrayList(u8) = .empty;
+    for (lines.items) |line| {
+        try out.appendSlice(a, line);
+        try out.append(a, '\n');
+    }
+
+    const tmp_path = try std.fmt.allocPrint(a, "{s}.tmp", .{path});
+    {
+        const f = try std.Io.Dir.createFileAbsolute(global.io(), tmp_path, .{ .truncate = true });
+        defer f.close(global.io());
+        try f.writeStreamingAll(global.io(), out.items);
+    }
+    try std.Io.Dir.renameAbsolute(tmp_path, path, global.io());
+
+    log.info("config font write: {s} -> {s}", .{ new orelse "(removed)", path });
+}
+
+/// The value of a non-comment `font-family` line, without any quotes.
+fn fontFamilyValue(line: []const u8) ?[]const u8 {
+    if (!lineAssignsKey(line, "font-family")) return null;
+    const eq = std.mem.indexOfScalar(u8, line, '=').?;
+    const value = std.mem.trim(u8, line[eq + 1 ..], " \t\r");
+    if (value.len >= 2 and value[0] == '"' and value[value.len - 1] == '"') {
+        return value[1 .. value.len - 1];
+    }
+    return value;
+}
+
+/// Old key names that Ghostty still accepts, each with its current name.
+const renamed_keys = [_][2][]const u8{
+    .{ "scrollback-limit", "scrollback-limit-bytes" },
+    .{ "bold-is-bright", "bold-color" },
+};
+
+/// The current name of `key`.
+pub fn canonicalKey(key: []const u8) []const u8 {
+    for (renamed_keys) |names| {
+        if (std.mem.eql(u8, key, names[0])) return names[1];
+    }
+    return key;
+}
+
+/// Returns true if `line` assigns `key` under any of its names.
+fn lineSetsKey(line: []const u8, key: []const u8) bool {
+    const name = canonicalKey(key);
+    if (lineAssignsKey(line, name)) return true;
+    for (renamed_keys) |names| {
+        if (std.mem.eql(u8, names[1], name) and lineAssignsKey(line, names[0])) return true;
+    }
+    return false;
 }
 
 /// Returns true if `line` is a non-comment assignment of `key`.
