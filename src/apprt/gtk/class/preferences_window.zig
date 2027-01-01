@@ -757,7 +757,7 @@ pub const PreferencesWindow = extern struct {
         // built-in/system default. When toggled OFF we leave the value
         // alone — the FontDialogButton will write a new one on next pick.
         if (sw.getActive() != 0) {
-            config_bridge.setKey(std.heap.c_allocator, "font-family", "", null) catch |err| {
+            config_bridge.setPrimaryFont(std.heap.c_allocator, "", null) catch |err| {
                 log.warn("font-family clear: {s}", .{@errorName(err)});
                 return;
             };
@@ -778,7 +778,7 @@ pub const PreferencesWindow = extern struct {
         // Pango format is "Family[,Family…] Size" e.g. "JetBrains Mono 13"
         // Ghostty config wants font-family + font-size separately.
         const parts = logic.splitFontDesc(std.mem.span(str_z));
-        config_bridge.setKey(std.heap.c_allocator, "font-family", parts.family, null) catch |err| {
+        config_bridge.setPrimaryFont(std.heap.c_allocator, parts.family, null) catch |err| {
             log.warn("font-family write: {s}", .{@errorName(err)});
         };
         if (parts.size) |size| {
