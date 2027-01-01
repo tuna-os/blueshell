@@ -21,6 +21,7 @@ const global = @import("../../../global.zig");
 const compat_file = @import("../../../lib/compat/file.zig");
 
 const file_load = @import("../../../config/file_load.zig");
+const config_bridge = @import("config_bridge.zig");
 
 const log = std.log.scoped(.gtk_ptyxis_profile_store);
 
@@ -169,16 +170,19 @@ fn profileLess(_: void, a: Profile, b: Profile) bool {
     return std.mem.lessThan(u8, a.name, b.name);
 }
 
-pub fn copyFile(alloc: Allocator, src: []const u8, dst: []const u8) !void {
-    const data = blk: {
-        const f = std.Io.Dir.openFileAbsolute(global.io(), src, .{}) catch |err| switch (err) {
-            // No active config yet — start from empty.
-            error.FileNotFound => break :blk try alloc.alloc(u8, 0),
-            else => return err,
-        };
-        defer f.close(global.io());
-        break :blk try compat_file.readToEndAlloc(f, alloc, 16 * 1024 * 1024);
+/// Read a config file, treating a missing one as empty. Caller-owned.
+pub fn readOrEmpty(alloc: Allocator, path: []const u8) ![]u8 {
+    const f = std.Io.Dir.openFileAbsolute(global.io(), path, .{}) catch |err| switch (err) {
+        error.FileNotFound => return try alloc.alloc(u8, 0),
+        else => return err,
     };
+    defer f.close(global.io());
+    return try compat_file.readToEndAlloc(f, alloc, 16 * 1024 * 1024);
+}
+
+pub fn copyFile(alloc: Allocator, src: []const u8, dst: []const u8) !void {
+    // No active config yet — start from empty.
+    const data = try readOrEmpty(alloc, src);
     defer alloc.free(data);
 
     const tmp = try std.fmt.allocPrint(alloc, "{s}.tmp", .{dst});
@@ -189,6 +193,60 @@ pub fn copyFile(alloc: Allocator, src: []const u8, dst: []const u8) !void {
         try f.writeStreamingAll(global.io(), data);
     }
     try std.Io.Dir.renameAbsolute(tmp, dst, global.io());
+}
+
+/// Carry an edit of the active profile over to the active config.
+/// `before` is the snapshot's contents prior to the edit. Only the
+/// assignments the edit changed are written, so comments and manual
+/// settings in the active config survive.
+pub fn syncEditIn(alloc: Allocator, before: []const u8, profile_path: []const u8, config_path: []const u8) !void {
+    var arena: std.heap.ArenaAllocator = .init(alloc);
+    defer arena.deinit();
+    const a = arena.allocator();
+
+    const old = try assignments(a, before);
+    const new = try assignments(a, try readOrEmpty(a, profile_path));
+
+    for (old.keys()) |id| {
+        if (new.contains(id)) continue;
+        if (std.mem.startsWith(u8, id, keybind_id)) {
+            try config_bridge.setKeybind(alloc, id[keybind_id.len..], null, config_path);
+        } else {
+            try config_bridge.removeKey(alloc, id, config_path);
+        }
+    }
+
+    for (new.keys(), new.values()) |id, value| {
+        if (old.get(id)) |v| if (std.mem.eql(u8, v, value)) continue;
+        if (std.mem.startsWith(u8, id, keybind_id)) {
+            try config_bridge.setKeybind(alloc, id[keybind_id.len..], value, config_path);
+        } else {
+            try config_bridge.setKey(alloc, id, value, config_path);
+        }
+    }
+}
+
+const keybind_id = "keybind=";
+
+/// Map each assignment in `data` to its last value. Keybinds are
+/// identified by their trigger so that each one is tracked separately.
+fn assignments(arena: Allocator, data: []const u8) !std.StringArrayHashMapUnmanaged([]const u8) {
+    var map: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
+    var lines = std.mem.splitScalar(u8, data, '\n');
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, " \t\r");
+        if (std.mem.startsWith(u8, trimmed, "#")) continue;
+        const eq = std.mem.indexOfScalar(u8, trimmed, '=') orelse continue;
+        var id: []const u8 = std.mem.trim(u8, trimmed[0..eq], " \t");
+        var value: []const u8 = std.mem.trim(u8, trimmed[eq + 1 ..], " \t");
+        if (std.mem.eql(u8, id, "keybind")) {
+            const sep = std.mem.indexOfScalar(u8, value, '=') orelse continue;
+            id = try std.mem.concat(arena, u8, &.{ keybind_id, std.mem.trim(u8, value[0..sep], " \t") });
+            value = value[sep + 1 ..];
+        }
+        try map.put(arena, id, value);
+    }
+    return map;
 }
 
 /// Create a new profile by snapshotting the current active config.
@@ -427,6 +485,59 @@ test "profile_store: add/list/switch/delete round-trip" {
         error.ProfileNotFound,
         deleteIn(alloc, env.profiles_dir, "work"),
     );
+}
+
+test "profile_store: profile edit keeps manual lines in the active config" {
+    const alloc = std.testing.allocator;
+    var env = try TestEnv.init(alloc);
+    defer env.deinit(alloc);
+
+    const before =
+        \\background-opacity = 0.9
+        \\theme = old
+        \\background = #000000
+        \\keybind = backspace=text:\x7f
+        \\keybind = delete=text:\x08
+        \\
+    ;
+    try env.writeConfig(before);
+    try addIn(alloc, env.config_path, env.profiles_dir, "work");
+    const profile = try profilePathIn(alloc, env.profiles_dir, "work");
+    defer alloc.free(profile);
+
+    // The user then edits the active config by hand.
+    try env.writeConfig(
+        \\# mine
+        \\background-opacity = 0.9
+        \\theme = old
+        \\background = #000000
+        \\window-padding-x = 8
+        \\keybind = ctrl+t=new_tab
+        \\keybind = backspace=text:\x7f
+        \\keybind = delete=text:\x08
+        \\
+    );
+
+    // A profile edit: change, add and remove assignments.
+    try config_bridge.setKey(alloc, "background-opacity", "0.5", profile);
+    try config_bridge.setKey(alloc, "cursor-opacity", "0.4", profile);
+    try config_bridge.removeKey(alloc, "background", profile);
+    try config_bridge.setKeybind(alloc, "backspace", "text:\\x08", profile);
+    try config_bridge.setKeybind(alloc, "delete", null, profile);
+    try syncEditIn(alloc, before, profile, env.config_path);
+
+    const cfg = try env.readConfig(alloc);
+    defer alloc.free(cfg);
+    try std.testing.expectEqualStrings(
+        \\# mine
+        \\background-opacity = 0.5
+        \\theme = old
+        \\window-padding-x = 8
+        \\keybind = ctrl+t=new_tab
+        \\cursor-opacity = 0.4
+        \\keybind = backspace=text:\x08
+        \\
+    , cfg);
 }
 
 test "profile_store: add with no active config starts empty" {

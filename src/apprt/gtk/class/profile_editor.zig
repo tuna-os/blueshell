@@ -51,6 +51,8 @@ pub const ProfileEditor = extern struct {
     const Private = struct {
         profile_name: ?[:0]const u8 = null,
         profile_path: ?[]const u8 = null,
+        /// Snapshot contents as of the last sync to the active config.
+        profile_snapshot: ?[]u8 = null,
 
         // Template bindings
         palette_flowbox: *gtk.FlowBox,
@@ -137,6 +139,13 @@ pub const ProfileEditor = extern struct {
             log.warn("applyPalette({s}) failed: {s}", .{ id, @errorName(err) });
             return;
         };
+        // Direct colors set by hand in the active config would override
+        // the chosen theme, so apply the palette there too.
+        if (self.isActiveProfile()) {
+            preferences_window.PreferencesWindow.applyPaletteToPath(id, null) catch |err| {
+                log.warn("applyPalette({s}) failed: {s}", .{ id, @errorName(err) });
+            };
+        }
         self.syncActiveProfile();
     }
 
@@ -145,6 +154,7 @@ pub const ProfileEditor = extern struct {
         const alloc = std.heap.c_allocator;
         const name = priv.profile_name orelse return error.ProfileNameNotSet;
         priv.profile_path = try profile_store.profilePath(alloc, name);
+        priv.profile_snapshot = try profile_store.readOrEmpty(alloc, priv.profile_path.?);
 
         var cfg = try CoreConfig.default(alloc);
         defer cfg.deinit();
@@ -258,24 +268,36 @@ pub const ProfileEditor = extern struct {
         }
     }
 
+    fn isActiveProfile(self: *Self) bool {
+        const alloc = std.heap.c_allocator;
+        const name = self.private().profile_name orelse return false;
+        const active_name = (profile_store.activeProfileName(alloc) catch null) orelse return false;
+        defer alloc.free(active_name);
+        return std.mem.eql(u8, active_name, name);
+    }
+
     fn syncActiveProfile(self: *Self) void {
         const priv = self.private();
         const alloc = std.heap.c_allocator;
-        const name = priv.profile_name orelse return;
-        const active_name = profile_store.activeProfileName(alloc) catch null;
-        defer if (active_name) |n| alloc.free(n);
-
-        if (active_name) |an| {
-            if (std.mem.eql(u8, an, name)) {
-                const dst = config_bridge.resolveConfigPath(alloc) catch return;
-                defer alloc.free(dst);
-                profile_store.copyFile(alloc, priv.profile_path.?, dst) catch |err| {
-                    log.warn("syncActiveProfile failed: {s}", .{@errorName(err)});
-                    return;
-                };
-                Application.default().triggerReload();
-            }
+        const path = priv.profile_path orelse return;
+        const before = priv.profile_snapshot orelse return;
+        const after = profile_store.readOrEmpty(alloc, path) catch |err| {
+            log.warn("syncActiveProfile read failed: {s}", .{@errorName(err)});
+            return;
+        };
+        defer {
+            alloc.free(before);
+            priv.profile_snapshot = after;
         }
+        if (!self.isActiveProfile()) return;
+
+        const dst = config_bridge.resolveConfigPath(alloc) catch return;
+        defer alloc.free(dst);
+        profile_store.syncEditIn(alloc, before, path, dst) catch |err| {
+            log.warn("syncActiveProfile failed: {s}", .{@errorName(err)});
+            return;
+        };
+        Application.default().triggerReload();
     }
 
     fn commandChanged(editable: *gtk.Editable, self: *Self) callconv(.c) void {
@@ -589,6 +611,9 @@ pub const ProfileEditor = extern struct {
             glib.free(@ptrCast(@constCast(v)));
         }
         if (priv.profile_path) |v| {
+            std.heap.c_allocator.free(v);
+        }
+        if (priv.profile_snapshot) |v| {
             std.heap.c_allocator.free(v);
         }
 
