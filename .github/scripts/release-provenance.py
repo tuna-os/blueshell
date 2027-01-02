@@ -240,7 +240,7 @@ def append_section(notes, section):
     """Replace a previous generated section, keeping hand-written notes."""
     if notes.count(BLOCK_BEGIN) != notes.count(BLOCK_END):
         raise ProvenanceError("existing release notes have unbalanced provenance markers")
-    if BLOCK_BEGIN in notes:
+    while BLOCK_BEGIN in notes:
         start = notes.index(BLOCK_BEGIN)
         end = notes.index(BLOCK_END) + len(BLOCK_END)
         if end < start:

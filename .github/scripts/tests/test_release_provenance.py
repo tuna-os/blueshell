@@ -317,6 +317,15 @@ class ProvenanceFixture(unittest.TestCase):
         self.assertEqual(marker["upstream_commits_behind"], 2)
         self.assertIn("| Upstream commits since base | [2]", notes)
 
+    def test_append_replaces_duplicate_provenance_sections(self):
+        block = self.append_notes("Release notes\n")
+        self.notes.write_text(block + "\n" + block)
+
+        notes = self.append_notes()
+
+        self.assertEqual(notes.count(provenance.BLOCK_BEGIN), 1)
+        self.invoke("verify", "--notes-file", str(self.notes))
+
     def test_verify_accepts_notes_it_just_wrote(self):
         self.append_notes("Release notes\n")
         out, _ = self.invoke("verify", "--notes-file", str(self.notes))
