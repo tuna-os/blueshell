@@ -326,6 +326,19 @@ class ProvenanceFixture(unittest.TestCase):
         self.assertEqual(notes.count(provenance.BLOCK_BEGIN), 1)
         self.invoke("verify", "--notes-file", str(self.notes))
 
+    def test_append_rejects_nested_provenance_markers(self):
+        notes = (
+            f"Release notes\n{provenance.BLOCK_BEGIN}\nouter\n"
+            f"{provenance.BLOCK_BEGIN}\ninner\n{provenance.BLOCK_END}\n"
+            f"outer\n{provenance.BLOCK_END}\n"
+        )
+        self.notes.write_text(notes)
+
+        _, err = self.invoke("append", "--notes-file", str(self.notes), expect=1)
+
+        self.assertIn("nested", err)
+        self.assertEqual(self.notes.read_text(), notes)
+
     def test_verify_accepts_notes_it_just_wrote(self):
         self.append_notes("Release notes\n")
         out, _ = self.invoke("verify", "--notes-file", str(self.notes))

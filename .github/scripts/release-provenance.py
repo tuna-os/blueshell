@@ -242,10 +242,15 @@ def append_section(notes, section):
         raise ProvenanceError("existing release notes have unbalanced provenance markers")
     while BLOCK_BEGIN in notes:
         start = notes.index(BLOCK_BEGIN)
-        end = notes.index(BLOCK_END) + len(BLOCK_END)
-        if end < start:
+        end_start = notes.index(BLOCK_END)
+        if end_start < start:
             raise ProvenanceError("existing provenance markers are out of order")
+        if notes.find(BLOCK_BEGIN, start + len(BLOCK_BEGIN), end_start) != -1:
+            raise ProvenanceError("existing provenance markers are nested")
+        end = end_start + len(BLOCK_END)
         notes = notes[:start] + notes[end:]
+    if BLOCK_END in notes:
+        raise ProvenanceError("existing release notes have an unmatched provenance end marker")
     kept = notes.rstrip()
     return (kept + "\n\n" if kept else "") + section.rstrip() + "\n"
 
